@@ -10,10 +10,11 @@ Eine Lern-App im Fantasy-Stil für **Kaufmann/Kauffrau im Einzelhandel** und **V
 | Bereich | Was drin ist |
 |---|---|
 | Quest-Karte | 13 Reiche mit je einem Monster-Wächter, 164 Prüfungsfragen mit Erklärung, Schriftrolle (Spickzettel) pro Reich |
+| Kernwissen | 45 Kernkarten: Fachwissen je Thema, Merksatz und eine Beispielaufgabe, bei der jede Antwort erklärt wird (warum richtig, warum falsch) |
 | Grimoire | Wörterbuch mit 228 Fachbegriffen, Suche und Filter nach Thema |
 | Lernkarten | Karteikarten mit Fächern, auch rückwärts (Erklärung → Begriff) |
-| Rechenschmiede | 11 Aufgabenarten mit Zufallszahlen und komplettem Lösungsweg: Bezugs-, Verkaufs- und Rückwärtskalkulation, Zuschlag und Spanne, Lagerkennzahlen, Meldebestand, Skonto, Verzugszinsen, Rohgewinn, Umsatzsteuer, Kennzahlen |
-| Probeprüfung | 25 Fragen, 30 Minuten, Bewertung nach IHK-Notenschlüssel |
+| Rechenschmiede | 16 Aufgabenarten mit Zufallszahlen und komplettem Lösungsweg: Bezugs-, Verkaufs- und Rückwärtskalkulation, Zuschlag und Spanne, Lagerkennzahlen, Meldebestand, Skonto, Verzugszinsen, Rohgewinn, Umsatzsteuer, Kennzahlen, Dreisatz, Prozentrechnung, gewogener Durchschnitt, Lohn und Personalkosten, Angebotsvergleich. Eingebauter Taschenrechner, Modus „Schema ausfüllen“ und Rechenweg-Check mit Erkennung typischer Fehler |
+| Probeprüfung | Klassisch (25 Fragen, 30 Minuten) oder mit Rechenteil (20 Fragen + 5 Rechenaufgaben, 45 Minuten), Bewertung nach IHK-Notenschlüssel |
 | Fehlerbuch | Falsch beantwortete Fragen zum Wiederholen |
 | Optionen | Töne und Vibration, tägliche Erinnerung (App), Sicherungscode für den Fortschritt |
 
