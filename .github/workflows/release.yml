@@ -1,9 +1,14 @@
 name: Release
 
-# Ein Tag wie v1.2 erzeugt ein GitHub-Release mit der APK aus apk/Gilde-der-Haendler.apk.
+# Sobald eine neue APK auf main landet (oder per Hand gestartet), wird ein Release
+# "v<versionName>" mit apk/Gilde-der-Haendler.apk erstellt bzw. die APK darin ersetzt.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths:
+      - 'apk/Gilde-der-Haendler.apk'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,11 +18,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Release mit APK erstellen
+      - name: Release mit APK erstellen oder aktualisieren
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          version=$(grep -o 'versionName="[^"]*"' android/AndroidManifest.xml | cut -d'"' -f2)
+          tag="v${version}"
+          notes=".github/release-notes/${tag}.md"
           [ -f "$notes" ] || notes=".github/release-notes/default.md"
-          gh release create "$GITHUB_REF_NAME" apk/Gilde-der-Haendler.apk \
-            --title "Gilde der Händler ${GITHUB_REF_NAME}" --notes-file "$notes"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" apk/Gilde-der-Haendler.apk --clobber
+          else
+            gh release create "$tag" apk/Gilde-der-Haendler.apk --target "$GITHUB_SHA" \
+              --title "Gilde der Händler ${tag}" --notes-file "$notes" --latest
+          fi

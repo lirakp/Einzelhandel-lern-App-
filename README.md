@@ -54,6 +54,6 @@ Für Updates, die sich über eine installierte Version legen, muss die APK mit d
 ## Neue Version veröffentlichen
 
 1. In `android/AndroidManifest.xml` `versionCode` erhöhen und `versionName` anpassen.
-2. `bash android/build.sh` ausführen, Änderungen committen und pushen.
-3. Optional Release-Notizen unter `.github/release-notes/vX.Y.md` anlegen.
-4. Tag setzen und pushen: `git tag v1.2 && git push origin v1.2` – das Release mit APK entsteht automatisch.
+2. Optional Release-Notizen unter `.github/release-notes/vX.Y.md` anlegen.
+3. `bash android/build.sh` ausführen, Änderungen committen und auf `main` pushen.
+4. Der Workflow *Release* erstellt daraufhin automatisch das Release `vX.Y` mit der neuen APK. Er lässt sich unter *Actions* auch von Hand starten.
