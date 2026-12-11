@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gilde der Händler</title>
-<meta name="claude:search" content="Eine Lern-App im Fantasy-Stil für die Abschlussprüfung im Einzelhandel (Kaufmann/Kauffrau im Einzelhandel, Verkäufer/in). Auf einer Quest-Karte bezwingt man 13 Reiche wie Beschaffung, Wareneingang, Lieferstörungen, Lager, Kalkulation, Verkauf und WiSo mit Prüfungsfragen gegen Monster-Wächter. Dazu ein Wörterbuch (Grimoire) mit Fachbegriffen, Lernkarten, eine Rechenschmiede mit Kalkulationsaufgaben samt Lösungsweg, eine Probeprüfung mit IHK-Notenschlüssel und ein Fehlerbuch. In den Optionen gibt es Töne, Vibration, eine tägliche Erinnerung (in der Android-App) und einen Sicherungscode für den Spielstand.">
+<meta name="claude:search" content="Eine Lern-App im Fantasy-Stil für die Abschlussprüfung im Einzelhandel (Kaufmann/Kauffrau im Einzelhandel, Verkäufer/in). Auf einer Quest-Karte bezwingt man 13 Reiche wie Beschaffung, Wareneingang, Lieferstörungen, Lager, Kalkulation, Verkauf und WiSo mit Prüfungsfragen gegen Monster-Wächter. Dazu ein Wörterbuch (Grimoire) mit Fachbegriffen, Lernkarten, eine Rechenschmiede mit Kalkulationsaufgaben samt Lösungsweg, eine Probeprüfung mit IHK-Notenschlüssel und ein Fehlerbuch. Mit eingebautem Taschenrechner (Prozenttaste wie im Handel, Rechenstreifen). In den Optionen gibt es Töne, Vibration, eine tägliche Erinnerung (in der Android-App) und einen Sicherungscode für den Spielstand.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -130,7 +130,29 @@ mark{background:var(--au);color:#1a1024;border-radius:3px}
 .boxes span{font-size:14px;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:2px 10px}
 select{min-height:44px;font:16px "Alegreya Sans";padding:8px 12px;border-radius:10px;background:var(--sf);color:var(--ink);border:2px solid var(--ln)}
 /* forge */
-.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:16px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);grid-template-areas:"task calc" "sol calc";gap:22px;align-items:start;margin-top:16px}
+.fcalc{grid-area:calc;position:sticky;top:64px}
+.dev{background:#130b1b;border:1px solid var(--ln);border-radius:20px;padding:14px;box-shadow:inset 0 2px 0 rgba(255,255,255,.06),0 8px 0 #0e0815}
+.lcd{background:#c9dcb5;color:#1a2414;border-radius:10px;padding:8px 12px;min-height:84px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:inset 0 3px 0 rgba(0,0,0,.18)}
+.lcd .ex{font-size:16px;min-height:22px;white-space:nowrap;overflow-x:auto;scrollbar-width:none;text-align:right;font-variant-numeric:tabular-nums}
+.lcd .rs{font:800 30px/1.15 "Alegreya Sans",sans-serif;text-align:right;white-space:nowrap;overflow-x:auto;scrollbar-width:none;font-variant-numeric:tabular-nums}
+.lcd .rs.pre{opacity:.5}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.keys button{min-height:50px;border-radius:12px;border:0;background:var(--sf2);color:var(--ink);font:700 21px "Alegreya Sans",sans-serif;cursor:pointer;box-shadow:0 3px 0 #0b0610;touch-action:manipulation}
+.keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #0b0610}
+.keys .op{background:#3e2a58;color:var(--au)}
+.keys .fn{background:#4a2233;color:#ffb3c0}
+.keys .eq{grid-column:1/-1;background:var(--em);color:#1a1024;box-shadow:0 3px 0 #a8401c}
+.dev .take{width:100%;margin-top:12px}
+.tape{list-style:none;margin:10px 0 0;padding:0;max-height:160px;overflow:auto}
+.tape button{width:100%;text-align:right;background:none;border:0;border-bottom:1px dashed var(--ln);color:var(--mu);padding:6px 4px;font:15px "Alegreya Sans",sans-serif;cursor:pointer;font-variant-numeric:tabular-nums;min-height:36px;overflow-wrap:anywhere}
+.tape button:hover{color:var(--ink)}
+.calchint{font-size:14px;color:var(--mu);margin-top:10px}
+#qcalc{position:fixed;right:16px;bottom:16px;width:min(330px,calc(100vw - 32px));z-index:30;box-shadow:0 18px 40px rgba(0,0,0,.55)}
+#qcalc .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:800}
+#qcalc .x{min-width:44px;min-height:40px;border:0;border-radius:10px;background:var(--sf2);color:var(--ink);font-size:22px;cursor:pointer}
+@media(max-width:820px){.fgrid{grid-template-areas:"task" "calc" "sol"}.fcalc{position:static}}
+@media(max-width:600px){#qcalc{left:8px;right:8px;bottom:8px;width:auto;padding:10px}#qcalc .tape{display:none}#qcalc .keys{gap:6px;margin-top:8px}#qcalc .ch{margin-bottom:4px}#qcalc .x{min-height:34px}#qcalc .keys button{min-height:36px;font-size:18px;border-radius:10px}#qcalc .lcd{min-height:54px;padding:4px 10px}#qcalc .lcd .ex{font-size:14px;min-height:18px}#qcalc .lcd .rs{font-size:22px}body.calcopen main{padding-bottom:380px}}
 .task{font-size:19px;line-height:1.5}
 .inp{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
 .inp input{width:180px;min-height:48px;font:700 18px "Alegreya Sans";padding:8px 12px;border-radius:12px;border:2px solid #d9c9b4;background:#fff8ee;color:#21142f}
@@ -216,15 +238,16 @@ input[type=time]{min-height:46px;font:700 18px "Alegreya Sans",sans-serif;paddin
 
 <section class="view wrap" id="v-schmiede" hidden>
   <h2>Die Rechenschmiede</h2>
-  <p class="muted" style="margin-top:8px">Wähle eine Aufgabenart. Gib dein Ergebnis ein (Komma oder Punkt), runde auf zwei Nachkommastellen. Jede richtige Lösung bringt 20 EP.</p>
+  <p class="muted" style="margin-top:8px">Wähle eine Aufgabenart, rechne mit dem Taschenrechner und gib dein Ergebnis ein (Komma oder Punkt, auf zwei Nachkommastellen gerundet). Jede richtige Lösung bringt 20 EP.</p>
   <div class="row" id="ft" style="margin-top:14px;gap:8px"></div>
   <div class="fgrid">
-    <div class="qcard"><div class="qn" id="fname"></div><p class="task" id="ftask" style="margin-top:8px"></p>
+    <div class="qcard" style="grid-area:task"><div class="qn" id="fname"></div><p class="task" id="ftask" style="margin-top:8px"></p>
       <form class="inp" id="fform"><input id="fin" inputmode="decimal" autocomplete="off" aria-label="Dein Ergebnis"><span id="funit" style="font-weight:800"></span><button class="btn" type="submit">Prüfen</button></form>
       <div class="verdict" id="fver" aria-live="polite"></div>
       <div class="row" style="margin-top:6px"><button class="btn gh" id="fshow" type="button">Lösungsweg zeigen</button><button class="btn gh" id="fnew" type="button">Neue Aufgabe</button></div>
     </div>
-    <div class="panel"><h3>Lösungsweg</h3><div id="fsol" class="muted" style="margin-top:10px">Erscheint, sobald du geprüft oder die Lösung aufgedeckt hast.</div></div>
+    <div class="fcalc"><div class="dev" id="calcF"></div><p class="calchint">Prozenttaste wie im Handel: 200 + 10 % = 220, 200 − 2 % = 196, 200 × 10 % = 20. Am Computer geht auch die Tastatur, wenn der Rechner angeklickt ist.</p></div>
+    <div class="panel" style="grid-area:sol"><h3>Lösungsweg</h3><div id="fsol" class="muted" style="margin-top:10px">Erscheint, sobald du geprüft oder die Lösung aufgedeckt hast.</div></div>
   </div>
 </section>
 
@@ -298,6 +321,7 @@ input[type=time]{min-height:46px;font:700 18px "Alegreya Sans",sans-serif;paddin
   </div>
 </section>
 </main>
+<div id="qcalc" class="dev" hidden role="dialog" aria-label="Taschenrechner"><div class="ch"><span>Taschenrechner</span><button class="x" id="qcx" aria-label="Taschenrechner schließen">×</button></div><div id="calcQ"></div></div>
 
 <script>
 {
@@ -635,6 +659,7 @@ const TABS=['karte','grimoire','lernkarten','schmiede','pruefung','fehlerbuch','
 let timer=null;
 function show(v){$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);const t=TABS.includes(v)?v:'karte';$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===t?'page':'false'));
 if(v!=='quest'&&timer){clearInterval(timer);timer=null}
+if(v!=='quest'&&window.qcalc)qcalc(false);
 if(v==='karte')drawMap();if(v==='grimoire')gl();if(v==='lernkarten')card();if(v==='schmiede'&&!FT)ftask(F[0].id);if(v==='fehlerbuch')fb();if(v==='pruefung')exInfo();if(v==='optionen')opts()}
 function route(){const h=location.hash.slice(1);show(TABS.includes(h)?h:'karte')}
 window.addEventListener('hashchange',route);
@@ -672,10 +697,10 @@ if(o.mode==='exam'){Q.end=Date.now()+30*60000;timer=setInterval(tick,1000)}show(
 function qd(it){return RM[it.rid].q[it.i]}
 function tick(){if(!Q||Q.mode!=='exam')return;const l=Math.max(0,Q.end-Date.now()),el=$('#tm');if(el)el.textContent=String(Math.floor(l/60000)).padStart(2,'0')+':'+String(Math.floor(l/1000)%60).padStart(2,'0');if(!l)finish()}
 function renderQ(hit){const it=Q.items[Q.pos],q=qd(it),N=Q.items.length,ex=Q.mode==='exam',hp=ex?1:(N-Q.ok)/N;
-$('#v-quest').innerHTML='<div class="qtop"><button class="back" id="qx">← Quest abbrechen</button><div class="muted small">'+esc(Q.title)+' · Frage '+(Q.pos+1)+' von '+N+'</div>'+(ex?'<div class="timer" id="tm" aria-label="Restzeit"></div>':'')+'</div>'+
+$('#v-quest').innerHTML='<div class="qtop"><button class="back" id="qx">← Quest abbrechen</button><div class="muted small">'+esc(Q.title)+' · Frage '+(Q.pos+1)+' von '+N+'</div>'+(ex?'<div class="timer" id="tm" aria-label="Restzeit"></div>':'')+'<button class="btn gh" id="qcb" style="min-height:42px;padding:6px 14px" aria-expanded="'+!$('#qcalc').hidden+'">Taschenrechner</button></div>'+
 '<div class="qgrid"><div class="arena">'+foe(Q.col,hit?'hit':'')+'<div><b>'+esc(Q.foe)+'</b>'+(ex?'<p class="muted small">Antworten werden am Ende ausgewertet.</p>':'<div class="hp" role="img" aria-label="Lebenspunkte des Wächters"><i style="width:'+(hp*100)+'%"></i></div><p class="muted small" style="margin-top:6px">'+Q.ok+' Treffer · '+(Q.pos+(Q.pick!=null?1:0)-Q.ok)+' daneben</p>')+'</div></div>'+
 '<div class="qcard"><div class="qn">'+esc(RM[it.rid].n)+'</div><h3>'+esc(q[0])+'</h3><div class="ans">'+it.ord.map((o,k)=>'<button data-k="'+k+'"><span class="k">'+(k+1)+'</span><span>'+esc(q[1+o])+'</span></button>').join('')+'</div><div id="fbk"></div></div></div>';
-$('#qx').onclick=()=>{Q=null;show('karte');location.hash='karte'};
+$('#qx').onclick=()=>{Q=null;show('karte');location.hash='karte'};$('#qcb').onclick=()=>qcalc($('#qcalc').hidden);
 $$('.ans button').forEach(b=>b.onclick=()=>answer(+b.dataset.k));tick()}
 function answer(k){if(!Q||Q.pick!=null)return;const it=Q.items[Q.pos],q=qd(it),right=it.ord[k]===0,id=it.rid+':'+it.i;Q.pick=k;Q.right=right;
 S.ans++;mark();if(right){S.ok++;Q.ok++;S.xp+=10;Q.xp+=10;S.wrong=S.wrong.filter(w=>w!==id)}else{S.xp+=2;Q.xp+=2;if(!S.wrong.includes(id))S.wrong.push(id)}
@@ -694,7 +719,7 @@ $('#v-result').innerHTML='<div class="res"><div class="arena">'+foe(Q.col,won?'d
 '<div class="row" style="margin-top:16px"><button class="btn" id="ra">Nochmal kämpfen</button>'+(Q.rid?'<button class="btn gh" id="rr">Schriftrolle lesen</button>':'')+'<button class="btn gh" id="rk2">Zur Karte</button></div>'+
 (wrong.length?'<h3 style="margin-top:26px">Das solltest du wiederholen</h3><div class="rev">'+wrong.map(l=>{const q=qd(l.it);return '<div><b>'+esc(q[0])+'</b><p class="w small" style="margin-top:4px">Deine Antwort: '+esc(q[1+l.it.ord[l.k]])+'</p><p class="c small">Richtig: '+esc(q[1])+'</p><p class="muted small" style="margin-top:4px">'+esc(q[5])+'</p></div>'}).join('')+'</div>':'<p class="muted" style="margin-top:22px">Fehlerfrei. Die Gilde ist stolz auf dich.</p>')+'</div></div>';
 const last=Q;$('#ra').onclick=()=>startQ(last.items.map(it=>({rid:it.rid,i:it.i})),last);if($('#rr'))$('#rr').onclick=()=>realm(last.rid);$('#rk2').onclick=()=>{show('karte');location.hash='karte'};Q=null;show('result');top()}
-document.addEventListener('keydown',e=>{if($('#v-quest').hidden||!Q||e.target.tagName==='INPUT')return;if(Q.pick==null&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(Q.pick!=null&&e.key==='Enter'&&document.activeElement.id!=='qn'){e.preventDefault();next()}});
+document.addEventListener('keydown',e=>{if($('#v-quest').hidden||!Q||e.target.tagName==='INPUT'||(e.target.closest&&e.target.closest('.dev')))return;if(Q.pick==null&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(Q.pick!=null&&e.key==='Enter'&&document.activeElement.id!=='qn'){e.preventDefault();next()}});
 
 /* ---------- grimoire ---------- */
 let GF='all';
@@ -770,6 +795,51 @@ $('#fblist').innerHTML=L.length?L.map(l=>{const q=RM[l.rid].q[l.i];return '<div>
 $('#fbgo').onclick=()=>{const L=S.wrong.map(w=>{const[a,b]=w.split(':');return{rid:a,i:+b}}).filter(l=>RM[l.rid]&&RM[l.rid].q[l.i]);if(L.length)startQ(sh(L).slice(0,15),{mode:'mix',title:'Fehlerjagd',foe:'Der Schatten deiner Fehler',col:'#ff5c7a'})};
 const clr=$('#fbclear');let armed=false;clr.onclick=()=>{if(!armed){armed=true;clr.textContent='Wirklich leeren? Nochmal tippen';setTimeout(()=>{armed=false;clr.textContent='Fehlerbuch leeren'},3500);return}S.wrong=[];save();fb();armed=false;clr.textContent='Fehlerbuch leeren'};
 
+/* ---------- calculator ---------- */
+function calcEval(src){const s=src.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'.'),t=[];let i=0;
+while(i<s.length){const c=s[i];if(/[0-9.]/.test(c)){let j=i;while(j<s.length&&/[0-9.]/.test(s[j]))j++;const n=s.slice(i,j);if(n==='.'||(n.match(/\./g)||[]).length>1)throw 'syn';t.push(parseFloat(n));i=j}else if('+-*/%()'.includes(c)){t.push(c);i++}else throw 'syn'}
+let p=0;const pk=()=>t[p],eat=()=>t[p++];
+const factor=()=>{const x=eat();let v;if(x==='-'){const f=factor();return{v:-f.v,pct:f.pct}}if(x==='+')return factor();if(x==='('){v=expr();if(eat()!==')')throw 'syn'}else if(typeof x==='number')v=x;else throw 'syn';let pct=false;if(pk()==='%'){eat();pct=true}return{v,pct}};
+const term=()=>{let a=factor();while(pk()==='*'||pk()==='/'){const op=eat(),b=factor(),av=a.pct?a.v/100:a.v,bv=b.pct?b.v/100:b.v;if(op==='/'&&bv===0)throw 'div';a={v:op==='*'?av*bv:av/bv,pct:false}}return a};
+const expr=()=>{const a=term();let v=a.pct?a.v/100:a.v;while(pk()==='+'||pk()==='-'){const op=eat(),b=term(),bv=b.pct?v*b.v/100:b.v;v=op==='+'?v+bv:v-bv}return v};
+if(!t.length)throw 'syn';const v=expr();if(p<t.length)throw 'syn';if(!isFinite(v))throw 'div';return Math.round(v*1e10)/1e10}
+const cfmt=v=>v.toLocaleString('de-DE',{maximumFractionDigits:8});
+const craw=v=>String(v).replace('-','−').replace('.',',');
+function mkCalc(root,take){let ex='',done=false,last='',res=null;const tape=[];
+const K=['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','(','0',',',')','='];
+const cls=k=>k==='='?'eq':'C⌫'.includes(k)?'fn':'%÷×−+()'.includes(k)?'op':'';
+const lbl={'C':'Alles löschen','⌫':'Letztes Zeichen löschen','%':'Prozent','÷':'geteilt durch','×':'mal','−':'minus','+':'plus','(':'Klammer auf',')':'Klammer zu',',':'Komma','=':'ist gleich'};
+root.tabIndex=0;root.setAttribute('aria-label','Taschenrechner');
+root.innerHTML='<div class="lcd"><div class="ex"></div><div class="rs" aria-live="polite"></div></div><div class="keys">'+K.map(k=>'<button type="button" data-k="'+k+'" class="'+cls(k)+'"'+(lbl[k]?' aria-label="'+lbl[k]+'"':'')+'>'+k+'</button>').join('')+'</div>'+(take?'<button type="button" class="btn mg take">Ergebnis übernehmen</button>':'')+'<ol class="tape"></ol>';
+const exEl=root.querySelector('.ex'),rsEl=root.querySelector('.rs'),tp=root.querySelector('.tape');
+const open=()=>(ex.match(/\(/g)||[]).length-(ex.match(/\)/g)||[]).length;
+const lastC=()=>ex.slice(-1),isOp=c=>'+−×÷'.includes(c),isD=c=>/[0-9]/.test(c);
+function closed(e){let x=e.replace(/[+−×÷(,]+$/,'');const o=(x.match(/\(/g)||[]).length-(x.match(/\)/g)||[]).length;return x+')'.repeat(Math.max(0,o))}
+function draw(){if(done){exEl.textContent=last+' =';rsEl.textContent=cfmt(res);rsEl.className='rs'}else{exEl.textContent=ex||' ';let pv='';try{if(ex)pv=cfmt(calcEval(closed(ex)))}catch(e){}rsEl.textContent=pv||(ex?'…':'0');rsEl.className='rs pre'}
+exEl.scrollLeft=exEl.scrollWidth;tp.innerHTML=tape.map((e,i)=>'<li><button type="button" data-t="'+i+'">'+esc(e[0])+' = <b>'+esc(cfmt(e[1]))+'</b></button></li>').join('')}
+function press(k){if(done&&k==='=')return;let c=lastC();
+if(done&&(isD(k)||k===','||k==='(')){ex='';done=false}
+else if(done){ex=craw(res);done=false}
+c=lastC();
+if(ex.length>80&&!'C⌫='.includes(k))return;
+if(isD(k)){if(c===')'||c==='%')ex+='×';ex+=k}
+else if(k===','){const m=ex.match(/[0-9,]*$/)[0];if(m.includes(','))return;ex+=m===''?(c===')'||c==='%'?'×0,':'0,'):','}
+else if(isOp(k)){if(!ex){if(k==='−')ex='−';return draw()}if(c==='(')return k==='−'?(ex+='−',draw()):void 0;if(isOp(c)){if(k==='−'&&(c==='×'||c==='÷'))ex+='−';else if(ex.length>1&&!isOp(ex.slice(-2,-1)))ex=ex.slice(0,-1)+k;return draw()}if(c===',')ex=ex.slice(0,-1);ex+=k}
+else if(k==='%'){if(isD(c)||c===')')ex+='%'}
+else if(k==='('){ex+=(isD(c)||c===')'||c==='%')?'×(':'('}
+else if(k===')'){if(open()>0&&(isD(c)||c===')'||c==='%'))ex+=')'}
+else if(k==='C'){ex=''}
+else if(k==='⌫'){ex=ex.slice(0,-1)}
+else if(k==='='){if(!ex)return;const e=closed(ex);try{res=calcEval(e);last=e;done=true;tape.unshift([e,res]);tape.length=Math.min(tape.length,8)}catch(err){exEl.textContent=ex;rsEl.textContent=err==='div'?'Nicht definiert':'Rechnung unvollständig';rsEl.className='rs';return}}
+draw()}
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k)press(b.dataset.k);else if(b.dataset.t!=null){const t=tape[+b.dataset.t];last=t[0];res=t[1];done=true;draw()}else if(b.classList.contains('take')){let v=null;if(done)v=res;else try{v=calcEval(closed(ex))}catch(err){}if(v!=null)take(v)}});
+const KM={'*':'×','x':'×','/':'÷',':':'÷','-':'−','+':'+','.':',',',':',','%':'%','(':'(',')':')','Enter':'=','=':'=','Backspace':'⌫','Escape':'C','Delete':'C'};
+root.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=/^[0-9]$/.test(e.key)?e.key:KM[e.key];if(!k)return;e.preventDefault();press(k)});
+draw();return{press,get:()=>done?res:null}}
+mkCalc($('#calcF'),v=>{$('#fin').value=String(Math.round(v*100)/100).replace('.',',');$('#fin').focus()});
+mkCalc($('#calcQ'),null);
+window.qcalc=on=>{const q=$('#qcalc');q.hidden=!on;document.body.classList.toggle('calcopen',!!on);const b=$('#qcb');if(b)b.setAttribute('aria-expanded',String(!!on));if(on)$('#calcQ').focus()};
+$('#qcx').onclick=()=>qcalc(false);
 /* ---------- sound, vibration, options ---------- */
 let AC=null;
 function tone(seq,type){if(!S.opt.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime+.02;const pk=type==='square'?.08:.2;
