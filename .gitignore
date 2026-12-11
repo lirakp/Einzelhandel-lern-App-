@@ -6,3 +6,6 @@ android/assets/index.html
 # Signaturschlüssel niemals veröffentlichen
 *.keystore
 *.jks
+
+# Nebendatei von apksigner
+*.idsig
