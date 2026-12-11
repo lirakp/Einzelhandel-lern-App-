@@ -1,0 +1,7 @@
+Die Schriften in diesem Ordner stammen von Google Fonts:
+
+- Cinzel, Copyright The Cinzel Project Authors
+- Alegreya Sans, Copyright The Alegreya Sans Project Authors
+
+Beide stehen unter der SIL Open Font License 1.1:
+https://openfontlicense.org/open-font-license-official-text/

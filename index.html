@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gilde der Händler</title>
+<meta name="claude:search" content="Eine Lern-App im Fantasy-Stil für die Abschlussprüfung im Einzelhandel (Kaufmann/Kauffrau im Einzelhandel, Verkäufer/in). Auf einer Quest-Karte bezwingt man 13 Reiche wie Beschaffung, Wareneingang, Lieferstörungen, Lager, Kalkulation, Verkauf und WiSo mit Prüfungsfragen gegen Monster-Wächter. Dazu ein Wörterbuch (Grimoire) mit Fachbegriffen, Lernkarten, eine Rechenschmiede mit Kalkulationsaufgaben samt Lösungsweg, eine Probeprüfung mit IHK-Notenschlüssel und ein Fehlerbuch. In den Optionen gibt es Töne, Vibration, eine tägliche Erinnerung (in der Android-App) und einen Sicherungscode für den Spielstand.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning with the atmosphere of a fantasy quest game
+   IDEA a guild's quest map: each exam topic is a realm guarded by a monster you defeat with right answers
+   PICTURE the illustrated serpentine quest map with realm emblems, path and mountains; in a quest the guardian monster
+   COLOUR fixed night plum ground, parchment ink, ember for actions, magic teal for right, gold for XP
+   TYPE Cinzel for titles (carved lettering) + Alegreya Sans for text
+   LAYOUT compact title row with hero card, sticky tab bar, then the map full width; phone stacks title, hero, map */
+:root{color-scheme:dark;--bg:#1a1024;--sf:#241634;--sf2:#2f1f43;--ln:#4a3466;--ink:#f6ecdf;--mu:#c8b8d8;--em:#ff7a45;--mg:#46d9c3;--au:#ffc94a;--bad:#ff5c7a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.55 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);font-weight:800}
+h2{font-size:clamp(26px,3vw,36px);font-weight:800}
+h3{font-size:20px;font-weight:600}
+p{margin:0}
+a{color:var(--au)}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:24px;align-items:center;padding-block:28px 22px}
+.top p{color:var(--mu);margin-top:10px;max-width:60ch}
+.hero{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;align-items:center}
+.crest{grid-row:span 2;width:56px;height:56px}
+.rk{font:700 18px/1.2 "Alegreya Sans";}
+.rk small{display:block;color:var(--mu);font-weight:500;font-size:14px}
+.bar{height:10px;border-radius:6px;background:var(--sf2);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--au);border-radius:6px;transition:width .4s}
+.stats{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--mu);margin-top:6px}
+.stats b{color:var(--ink);font-size:16px}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--ln)}
+.tabs .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;padding:13px 14px;text-decoration:none;color:var(--mu);font-weight:700;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--em)}
+.tabs a:hover{color:var(--ink)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--au);outline-offset:2px}
+.view{padding-block:26px 60px}
+[hidden]{display:none!important}
+.btn{min-height:46px;padding:10px 20px;border-radius:12px;border:0;background:var(--em);color:#1a1024;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #a8401c}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #a8401c}
+.btn.gh{background:var(--sf2);color:var(--ink);box-shadow:0 4px 0 #120a1a;border:1px solid var(--ln)}
+.btn.mg{background:var(--mg);box-shadow:0 4px 0 #1d8577}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.muted{color:var(--mu)}
+.small{font-size:14px}
+.panel{background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:20px}
+.chip{min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--ln);background:var(--sf);cursor:pointer;font-size:15px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* map */
+.maphead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end;margin-bottom:14px}
+.map{position:relative;border-radius:22px;background:#21142f;border:1px solid var(--ln);overflow:hidden;min-height:400px}
+.map>svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;cursor:pointer;padding:0}
+.emb{width:66px;height:66px;border-radius:50%;background:var(--c);display:grid;place-items:center;box-shadow:inset -7px -9px 0 rgba(0,0,0,.22),inset 5px 5px 0 rgba(255,255,255,.32),0 9px 0 -3px rgba(0,0,0,.4);transition:transform .15s}
+.node:hover .emb{transform:translateY(-3px)}
+.emb svg{width:32px;height:32px;fill:none;stroke:#1a1024;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.emb.gold{outline:3px solid var(--au);outline-offset:3px}
+.nm{font-weight:800;font-size:15px;line-height:1.2;text-align:center;background:rgba(26,16,36,.9);padding:4px 9px;border-radius:9px;text-wrap:balance}
+.st{font-size:14px;color:var(--au);white-space:nowrap;background:rgba(26,16,36,.9);padding:0 8px;border-radius:8px}
+.node.next .emb{animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:inset -7px -9px 0 rgba(0,0,0,.22),inset 5px 5px 0 rgba(255,255,255,.32),0 0 0 0 rgba(255,201,74,.6)}50%{box-shadow:inset -7px -9px 0 rgba(0,0,0,.22),inset 5px 5px 0 rgba(255,255,255,.32),0 0 0 12px rgba(255,201,74,0)}}
+.under{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px;margin-top:18px}
+.under .panel{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+/* realm */
+.rhead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:24px;align-items:start}
+.lore{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.lore li{background:var(--sf);border:1px solid var(--ln);border-left:5px solid var(--c);border-radius:10px;padding:10px 14px}
+.lore b{color:var(--c)}
+.guard{position:sticky;top:64px;text-align:center}
+.guard svg{width:min(240px,70%);height:auto}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:10px;margin-top:14px}
+.term{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.term b{display:block;font-size:17px;margin-bottom:2px}
+.term span{color:var(--mu);font-size:15px}
+.back{background:none;border:0;color:var(--mu);cursor:pointer;padding:8px 0;font-weight:700;min-height:44px}
+/* quest */
+.qtop{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:16px}
+.qgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+.arena{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:16px;text-align:center}
+.arena svg.foe{width:100%;max-width:240px;height:auto}
+.foe.hit{animation:shake .45s}
+.foe.down{filter:grayscale(1);opacity:.45;transform:rotate(-10deg) translateY(10px)}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-10px) rotate(-4deg)}50%{transform:translateX(9px) rotate(3deg)}80%{transform:translateX(-4px)}}
+.hp{height:14px;border-radius:8px;background:var(--sf2);overflow:hidden;margin-top:8px}
+.hp i{display:block;height:100%;background:var(--bad);transition:width .4s}
+.qcard{background:#f6ecdf;color:#21142f;border-radius:18px;padding:clamp(18px,3vw,30px);box-shadow:0 8px 0 #0e0815}
+.qcard .qn{font-size:14px;font-weight:700;color:#6b4f86}
+.qcard h3{font:800 clamp(20px,2.4vw,25px)/1.3 "Alegreya Sans";margin:8px 0 18px;letter-spacing:0}
+.ans{display:grid;gap:10px}
+.ans button{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:2px solid #d9c9b4;background:#fff8ee;color:#21142f;cursor:pointer;font-size:17px;line-height:1.35}
+.ans button:hover:not(:disabled){border-color:#6b4f86}
+.ans button:disabled{cursor:default}
+.ans .k{width:30px;height:30px;border-radius:8px;background:#21142f;color:#f6ecdf;display:grid;place-items:center;font-weight:800;font-size:15px}
+.ans .ok{border-color:#16a08c;background:#d9f7f1}
+.ans .ok .k{background:#16a08c}
+.ans .no{border-color:#d8304f;background:#ffe1e6}
+.ans .no .k{background:#d8304f}
+.ans .pick{border-color:#6b4f86;background:#efe4fb}
+.oracle{margin-top:16px;padding:14px 16px;border-radius:12px;background:#efe4fb;color:#21142f}
+.oracle b{color:#6b4f86}
+.qnav{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.res{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+.big{font:800 clamp(52px,8vw,80px)/1 Cinzel,serif;color:var(--au)}
+.rev{display:grid;gap:10px;margin-top:16px}
+.rev div{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px 14px}
+.rev .c{color:var(--mg);font-weight:700}
+.rev .w{color:var(--bad)}
+/* grimoire */
+.search{width:100%;max-width:460px;min-height:48px;font:16px "Alegreya Sans";padding:10px 14px;border-radius:12px;border:2px solid var(--ln);background:var(--sf);color:var(--ink)}
+.letter{font:800 24px Cinzel,serif;color:var(--au);margin:22px 0 8px}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px}
+.gl .term i{display:inline-block;font-style:normal;font-size:13px;color:var(--bg);background:var(--c);border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:2px}
+mark{background:var(--au);color:#1a1024;border-radius:3px}
+/* cards */
+.fc{max-width:640px;margin:18px auto 0;min-height:300px;border-radius:20px;background:#f6ecdf;color:#21142f;padding:28px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;border:0;width:100%;box-shadow:0 8px 0 #0e0815;gap:12px}
+.fc .t{font:800 clamp(28px,4vw,38px)/1.1 Cinzel,serif}
+.fc .d{font-size:19px;line-height:1.45;max-width:50ch}
+.fc .h{font-size:14px;color:#6b4f86;font-weight:700}
+.boxes{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.boxes span{font-size:14px;background:var(--sf);border:1px solid var(--ln);border-radius:8px;padding:2px 10px}
+select{min-height:44px;font:16px "Alegreya Sans";padding:8px 12px;border-radius:10px;background:var(--sf);color:var(--ink);border:2px solid var(--ln)}
+/* forge */
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:16px}
+.task{font-size:19px;line-height:1.5}
+.inp{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.inp input{width:180px;min-height:48px;font:700 18px "Alegreya Sans";padding:8px 12px;border-radius:12px;border:2px solid #d9c9b4;background:#fff8ee;color:#21142f}
+.verdict{margin-top:12px;font-weight:800;min-height:26px}
+.verdict.ok{color:#16a08c}.verdict.no{color:#d8304f}
+.steps{width:100%;border-collapse:collapse;font-size:16px}
+.steps td{padding:8px 6px;border-bottom:1px solid var(--ln)}
+.steps td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.steps tr.sum td{color:var(--au)}
+.formula{margin-top:12px;font-size:15px;color:var(--mu)}
+table.ihk{border-collapse:collapse;font-size:15px;width:100%}
+.ihk td,.ihk th{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left}
+.ihk td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.cols ul{margin:8px 0 0;padding-left:20px}
+.timer{font:800 22px Cinzel,serif;color:var(--au);font-variant-numeric:tabular-nums}
+.opt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px;align-items:start}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:6px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.tog input{width:24px;height:24px;accent-color:var(--em);flex:none}
+textarea.code{width:100%;min-height:86px;font:14px/1.4 ui-monospace,Menlo,monospace;padding:10px;border-radius:10px;border:2px solid var(--ln);background:var(--bg);color:var(--ink);overflow-wrap:anywhere;resize:vertical;margin-top:10px}
+input[type=time]{min-height:46px;font:700 18px "Alegreya Sans",sans-serif;padding:6px 10px;border-radius:10px;border:2px solid var(--ln);background:var(--sf2);color:var(--ink);color-scheme:dark}
+.note{font-size:15px;color:var(--mg);min-height:22px;margin-top:10px;font-weight:700}
+@media(max-width:820px){.top,.rhead,.qgrid,.res,.fgrid{grid-template-columns:minmax(0,1fr)}.guard{position:static}}
+@media(max-width:820px){.arena{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center;text-align:left}.arena svg.foe{max-width:110px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap top">
+  <div>
+    <h1>Gilde der Händler</h1>
+    <p>Deine Lernquest zur Abschlussprüfung im Einzelhandel. Bezwinge die Wächter der 13 Reiche, schlag Fachbegriffe im Grimoire nach und schmiede Rechenwege, bis die Kalkulation sitzt.</p>
+  </div>
+  <div class="hero" aria-live="polite">
+    <svg class="crest" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 3 L50 11 V27 C50 40 40 49 28 53 C16 49 6 40 6 27 V11Z" fill="#ffc94a"/><path d="M28 3 L50 11 V27 C50 40 40 49 28 53Z" fill="#000" opacity=".18"/><path d="M18 22h20l-3 16H21z M23 22a5 5 0 0 1 10 0" fill="none" stroke="#1a1024" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div class="rk" id="rk">Lehrling der Gilde<small>Stufe 1 · 0 EP</small></div>
+    <div><div class="bar"><i id="xpb" style="width:0"></i></div></div>
+    <div class="stats"><span><b id="s1">0</b> Fragen</span><span><b id="s2">–</b> Trefferquote</span><span><b id="s3">0</b> Tage in Folge</span><span><b id="s4">0</b> Reiche bezwungen</span></div>
+  </div>
+</header>
+<nav class="tabs" aria-label="Bereiche"><div class="wrap">
+  <a href="#karte" data-v="karte">Quest-Karte</a>
+  <a href="#grimoire" data-v="grimoire">Grimoire (Wörterbuch)</a>
+  <a href="#lernkarten" data-v="lernkarten">Lernkarten</a>
+  <a href="#schmiede" data-v="schmiede">Rechenschmiede</a>
+  <a href="#pruefung" data-v="pruefung">Probeprüfung</a>
+  <a href="#fehlerbuch" data-v="fehlerbuch">Fehlerbuch</a>
+  <a href="#optionen" data-v="optionen">Optionen</a>
+</div></nav>
+<main>
+<section class="view wrap" id="v-karte">
+  <div class="maphead"><div><h2>Die Quest-Karte</h2><p class="muted small" id="mapsub">Wähle ein Reich. Der leuchtende Ring zeigt dir, wo deine nächste Quest wartet.</p></div>
+  <div class="row"><button class="btn mg" id="oracle">Tagesorakel: 10 gemischte Fragen</button></div></div>
+  <div class="map" id="map"></div>
+  <div class="under">
+    <div class="panel"><h3>Rechenschmiede</h3><p class="muted">Bezugs- und Verkaufskalkulation, Lagerkennzahlen, Skonto, Verzugszinsen: immer neue Zahlen, kompletter Lösungsweg.</p><a class="btn gh" href="#schmiede" style="text-decoration:none;display:inline-grid;place-items:center">Zur Schmiede</a></div>
+    <div class="panel"><h3>Probeprüfung</h3><p class="muted">25 Fragen aus allen Reichen, 30 Minuten, Bewertung nach dem IHK-Punkteschlüssel.</p><a class="btn gh" href="#pruefung" style="text-decoration:none;display:inline-grid;place-items:center">Den Prüfungsdrachen fordern</a></div>
+    <div class="panel"><h3>Fehlerbuch</h3><p class="muted" id="fbinfo">Falsch beantwortete Fragen landen hier, bis du sie richtig löst.</p><a class="btn gh" href="#fehlerbuch" style="text-decoration:none;display:inline-grid;place-items:center">Fehler ansehen</a></div>
+    <div class="panel" id="appdl"><h3>Als Android-App</h3><p class="muted">Läuft offline, erinnert dich täglich ans Lernen und vibriert bei Treffern. Beim Installieren fragt Android einmal, ob du Apps aus dieser Quelle erlaubst.</p><a class="btn" href="https://github.com/lirakp/Einzelhandel-lern-App-/releases/latest/download/Gilde-der-Haendler.apk" style="text-decoration:none;display:inline-grid;place-items:center">APK herunterladen</a></div>
+  </div>
+</section>
+
+<section class="view wrap" id="v-realm" hidden></section>
+<section class="view wrap" id="v-quest" hidden></section>
+<section class="view wrap" id="v-result" hidden></section>
+
+<section class="view wrap" id="v-grimoire" hidden>
+  <h2>Das Grimoire</h2>
+  <p class="muted" style="margin-top:8px">Alle Fachbegriffe der Prüfung, kurz erklärt. Suche nach einem Wort oder filtere nach Reich.</p>
+  <div class="row" style="margin-top:16px"><input class="search" id="gq" type="search" placeholder="Begriff suchen, z. B. Skonto, Prokura, Meldebestand" aria-label="Begriff suchen"><span class="muted small" id="gcount"></span></div>
+  <div class="row" id="gf" style="margin-top:12px;gap:8px"></div>
+  <div id="glist"></div>
+</section>
+
+<section class="view wrap" id="v-lernkarten" hidden>
+  <h2>Lernkarten</h2>
+  <p class="muted" style="margin-top:8px">Tippe auf die Karte, um sie umzudrehen. Gewusste Karten wandern ein Fach weiter und kommen seltener dran.</p>
+  <div class="row" style="margin-top:14px"><label for="lk" class="muted small">Reich</label><select id="lk"></select><label class="muted small"><input type="checkbox" id="lkrev"> Rückwärts: Erklärung zuerst</label></div>
+  <button class="fc" id="fc" aria-live="polite"></button>
+  <div class="row" style="justify-content:center;margin-top:18px"><button class="btn gh" id="lkno">Nochmal üben</button><button class="btn mg" id="lkyes">Gewusst</button></div>
+  <div class="boxes" id="boxes"></div>
+</section>
+
+<section class="view wrap" id="v-schmiede" hidden>
+  <h2>Die Rechenschmiede</h2>
+  <p class="muted" style="margin-top:8px">Wähle eine Aufgabenart. Gib dein Ergebnis ein (Komma oder Punkt), runde auf zwei Nachkommastellen. Jede richtige Lösung bringt 20 EP.</p>
+  <div class="row" id="ft" style="margin-top:14px;gap:8px"></div>
+  <div class="fgrid">
+    <div class="qcard"><div class="qn" id="fname"></div><p class="task" id="ftask" style="margin-top:8px"></p>
+      <form class="inp" id="fform"><input id="fin" inputmode="decimal" autocomplete="off" aria-label="Dein Ergebnis"><span id="funit" style="font-weight:800"></span><button class="btn" type="submit">Prüfen</button></form>
+      <div class="verdict" id="fver" aria-live="polite"></div>
+      <div class="row" style="margin-top:6px"><button class="btn gh" id="fshow" type="button">Lösungsweg zeigen</button><button class="btn gh" id="fnew" type="button">Neue Aufgabe</button></div>
+    </div>
+    <div class="panel"><h3>Lösungsweg</h3><div id="fsol" class="muted" style="margin-top:10px">Erscheint, sobald du geprüft oder die Lösung aufgedeckt hast.</div></div>
+  </div>
+</section>
+
+<section class="view wrap" id="v-pruefung" hidden>
+  <h2>Probeprüfung: Der Prüfungsdrache</h2>
+  <p class="muted" style="margin-top:8px">25 zufällige Fragen aus allen Reichen, 30 Minuten Zeit. Wie in der echten Prüfung siehst du die Lösungen erst am Ende.</p>
+  <div class="row" style="margin-top:16px"><button class="btn" id="exstart">Prüfung beginnen</button><span class="muted small" id="exlast"></span></div>
+  <div class="cols">
+    <div class="panel"><h3>Was wird geprüft?</h3>
+      <p class="small muted" style="margin-top:6px">Gestreckte Abschlussprüfung Kaufmann/Kauffrau im Einzelhandel (Ausbildungsordnung 2017). Teil 1 entspricht der Prüfung Verkäufer/in.</p>
+      <ul>
+        <li><b>Teil 1, Verkauf und Werbemaßnahmen:</b> Markt der Verkaufskunst, Turm der Werbung</li>
+        <li><b>Teil 1, Warenwirtschaft und Kalkulation:</b> Hafen der Beschaffung, Tor des Wareneingangs, Gewölbe des Lagers, Schmiede der Kalkulation</li>
+        <li><b>Teil 1, Wirtschafts- und Sozialkunde:</b> Akademie, Halle der Sozialversicherung, Zitadelle der Unternehmen, Reich der Wirtschaft</li>
+        <li><b>Teil 2, Geschäftsprozesse im Einzelhandel:</b> Burg des Kaufvertrags, Sumpf der Lieferstörungen, Schatzkammer, plus Beschaffung und Personal</li>
+        <li><b>Teil 2, Fallbezogenes Fachgespräch:</b> zu deinen Wahlqualifikationen. Übe, die Schriftrollen der Reiche laut und frei zu erklären.</li>
+      </ul>
+      <p class="small muted" style="margin-top:8px">Termine und Details zu deiner Prüfung bekommst du von deiner IHK.</p>
+    </div>
+    <div class="panel"><h3>IHK-Notenschlüssel</h3>
+      <table class="ihk" style="margin-top:8px"><thead><tr><th>Punkte</th><th>Note</th></tr></thead><tbody>
+      <tr><td>100–92</td><td>1 sehr gut</td></tr><tr><td>unter 92–81</td><td>2 gut</td></tr><tr><td>unter 81–67</td><td>3 befriedigend</td></tr><tr><td>unter 67–50</td><td>4 ausreichend</td></tr><tr><td>unter 50–30</td><td>5 mangelhaft</td></tr><tr><td>unter 30–0</td><td>6 ungenügend</td></tr></tbody></table>
+    </div>
+    <div class="panel"><h3>Prüfungstipps</h3><ul>
+      <li>Lies die Situation zweimal und unterstreiche Zahlen, Daten und Fristen.</li>
+      <li>Bei Auswahlaufgaben erst die sicher falschen Antworten streichen.</li>
+      <li>Rechenwege immer aufschreiben, auch Zwischenergebnisse bringen Punkte.</li>
+      <li>Achte auf Wörter wie „nicht“, „immer“, „unverzüglich“, „Verbraucher“ oder „Kaufmann“.</li>
+      <li>Verteile die Zeit: schwere Aufgaben markieren und am Ende zurückkehren.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="view wrap" id="v-fehlerbuch" hidden>
+  <h2>Das Fehlerbuch</h2>
+  <p class="muted" style="margin-top:8px">Jede falsch beantwortete Frage wird hier notiert und verschwindet, sobald du sie richtig beantwortest.</p>
+  <div class="row" style="margin-top:14px"><button class="btn" id="fbgo">Fehler bekämpfen</button><button class="btn gh" id="fbclear">Fehlerbuch leeren</button></div>
+  <div class="rev" id="fblist"></div>
+</section>
+<section class="view wrap" id="v-optionen" hidden>
+  <h2>Optionen</h2>
+  <p class="muted" style="margin-top:8px">Klang, Vibration, Lern-Erinnerung und die Sicherung deines Fortschritts.</p>
+  <div class="opt">
+    <div class="panel"><h3>Klang und Vibration</h3>
+      <label class="tog"><span>Töne bei Treffern, Fehlern und Siegen</span><input type="checkbox" id="osnd"></label>
+      <label class="tog"><span>Vibration</span><input type="checkbox" id="ovib"></label>
+      <button class="btn gh" id="otest" style="margin-top:16px">Sieges-Fanfare testen</button>
+    </div>
+    <div class="panel"><h3>Tägliche Erinnerung</h3>
+      <div id="remapp">
+        <label class="tog"><span>Täglich ans Lernen erinnern</span><input type="checkbox" id="orem"></label>
+        <div class="row" style="margin-top:12px"><label for="otime">Uhrzeit</label><input type="time" id="otime" value="18:30"></div>
+        <p class="muted small" style="margin-top:10px">Hast du an diesem Tag schon gelernt, bleibt die Erinnerung still. Tippst du auf die Benachrichtigung, startet direkt das Tagesorakel. Android kann sie im Energiesparmodus ein paar Minuten später zustellen.</p>
+      </div>
+      <p class="muted" id="remweb">Die Erinnerung gibt es in der Android-App. Im Browser kannst du dir stattdessen einen Wecker stellen.</p>
+      <p class="note" id="remnote"></p>
+    </div>
+    <div class="panel"><h3>Fortschritt sichern</h3>
+      <p class="muted small" style="margin-top:6px">Der Sicherungscode enthält Erfahrungspunkte, Sterne, Lernkarten-Fächer und Fehlerbuch. Damit ziehst du auf ein neues Handy um oder wechselst zwischen App und Browser.</p>
+      <textarea class="code" id="ocode" readonly aria-label="Dein Sicherungscode"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn gh" id="ocopy">Code kopieren</button><button class="btn gh app" id="ofsave">Als Datei speichern</button></div>
+      <h3 style="margin-top:22px;font-size:18px">Sicherung wiederherstellen</h3>
+      <textarea class="code" id="oin" placeholder="Sicherungscode hier einfügen" aria-label="Sicherungscode einfügen"></textarea>
+      <div class="row" style="margin-top:10px"><button class="btn" id="orest">Wiederherstellen</button><button class="btn gh app" id="ofload">Aus Datei laden</button></div>
+      <p class="note" id="bnote" aria-live="polite"></p>
+    </div>
+    <div class="panel"><h3>Neu beginnen</h3>
+      <p class="muted small" style="margin-top:6px">Setzt Erfahrungspunkte, Sterne, Lernkarten und Fehlerbuch zurück. Kopiere vorher deinen Sicherungscode, wenn du den Stand behalten willst.</p>
+      <button class="btn gh" id="oreset" style="margin-top:14px">Fortschritt zurücksetzen</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const IC={
+ship:'M3 16h18l-3 5H6z M12 3v12 M12 4l7 10h-7z M12 6l-5 8h5',
+scroll:'M6 4h11a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7 M6 4a2 2 0 0 0-2 2v2h4 M8 8v10a2 2 0 0 1-2 2 M11 9h5 M11 13h5',
+chest:'M3 10h18v10H3z M3 10a9 5 0 0 1 18 0 M10 13h4v3h-4z',
+hour:'M6 3h12 M6 21h12 M7 3c0 6 10 6 10 9s-10 3-10 9 M17 3c0 6-10 6-10 9s10 3 10 9',
+shelf:'M4 3v18 M20 3v18 M4 8h16 M4 14h16 M4 20h16 M7 5h4v3H7z M13 11h4v3h-4z M7 17h5v3H7z',
+pct:'M19 5L5 19 M7 9a2 2 0 1 0 0-4a2 2 0 0 0 0 4 M17 19a2 2 0 1 0 0-4a2 2 0 0 0 0 4',
+scale:'M12 3v18 M8 21h8 M4 7h16 M4 7l-3 7h6z M20 7l-3 7h6z',
+horn:'M3 10v4h3l9 5V5L6 10z M18 8a5 5 0 0 1 0 8 M6 14l1 5h3l-1-4',
+book:'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z M12 6v14',
+shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z M12 8v8 M8 12h8',
+castle:'M4 21V9h3v3h3V9h4v3h3V9h3v12z M10 21v-5h4v5 M4 9V5 M20 9V5',
+globe:'M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0-18 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
+key:'M8 15a4 4 0 1 1 0-8a4 4 0 0 1 0 8 M12 11h9 M18 11v4 M21 11v3'};
+const R=[
+{id:'besch',n:'Hafen der Beschaffung',f:'Der Bedarfskraken',c:'#46d9c3',i:'ship',sub:'Bedarfsermittlung, Bezugsquellen, Angebotsvergleich, Bestellverfahren, Sortiment',
+lore:['<b>Bedarfsermittlung:</b> Was, wie viel, wann und wo einkaufen? Grundlagen sind Verkaufsstatistiken aus dem Warenwirtschaftssystem, Lagerbestand, Kundenwünsche, Trends und Saison.',
+'<b>Bezugsquellen:</b> intern (Lieferantendatei, frühere Bestellungen, Warenwirtschaftssystem) und extern (Messen, Internet, Branchenverzeichnisse, Handelsvertreter).',
+'<b>Anfrage</b> ist immer unverbindlich. <b>Angebotsvergleich</b> quantitativ über den Bezugspreis und qualitativ (Qualität, Lieferzeit, Zuverlässigkeit, Service, Nachhaltigkeit).',
+'<b>Bestellpunktverfahren:</b> Bestellung, sobald der Meldebestand erreicht ist. <b>Bestellrhythmusverfahren:</b> Bestellung in festen Zeitabständen.',
+'<b>ABC-Analyse:</b> A-Artikel sind wenige Artikel (etwa 10–20 %) mit hohem Wertanteil (etwa 70–80 %), sie werden besonders sorgfältig disponiert.',
+'<b>Optimale Bestellmenge:</b> Hier sind Bestellkosten und Lagerhaltungskosten zusammen am niedrigsten. Große Mengen: Rabatte, aber hohe Kapitalbindung.',
+'<b>Sortiment:</b> Breite = Anzahl der Warengruppen, Tiefe = Auswahl innerhalb einer Warengruppe.'],
+q:[["Welche Aussage zur Anfrage ist richtig?","Sie ist rechtlich immer unverbindlich.","Sie verpflichtet zur Bestellung, wenn das Angebot passt.","Sie muss schriftlich erfolgen.","Sie gilt bereits als Antrag zum Kaufvertrag.","Mit einer Anfrage holst du nur Informationen ein. Sie verpflichtet niemanden zu etwas, du kannst beliebig viele Lieferer anfragen."],
+["Welchen Preis vergleichst du beim quantitativen Angebotsvergleich?","Den Bezugspreis (Einstandspreis)","Den Listeneinkaufspreis","Den Bruttoverkaufspreis","Den Zieleinkaufspreis","Erst der Bezugspreis enthält Rabatt, Skonto und Bezugskosten wie Fracht. Nur so werden Angebote wirklich vergleichbar."],
+["Welches ist ein qualitatives Kriterium beim Angebotsvergleich?","Zuverlässigkeit und Termintreue des Lieferers","Höhe des Liefererrabatts","Fracht- und Verpackungskosten","Der Skontosatz","Rabatt, Fracht und Skonto sind Zahlen und gehören zum quantitativen Vergleich. Zuverlässigkeit, Qualität, Service und Umweltaspekte sind qualitativ."],
+["Wie funktioniert das Bestellpunktverfahren?","Bestellt wird, sobald der Meldebestand erreicht ist.","Bestellt wird in festen Abständen, zum Beispiel jeden Montag.","Bestellt wird erst, wenn der Mindestbestand aufgebraucht ist.","Bestellt wird nur auf ausdrücklichen Kundenwunsch.","Der Meldebestand ist so berechnet, dass die neue Ware eintrifft, bevor der Mindestbestand angegriffen wird. Feste Abstände sind das Bestellrhythmusverfahren."],
+["Was kennzeichnet A-Artikel in der ABC-Analyse?","Geringer Mengenanteil, hoher Wertanteil","Hoher Mengenanteil, geringer Wertanteil","Mittlerer Mengen- und Wertanteil","Sie sind immer Aktionsartikel.","A-Artikel binden viel Kapital, obwohl es nur wenige sind. Deshalb lohnt sich hier genaue Planung, häufige Bestellung kleiner Mengen und guter Preisvergleich."],
+["Welche Bezugsquelle ist eine interne Quelle?","Die eigene Lieferantendatei","Eine Fachmesse","Ein Branchenverzeichnis im Internet","Der Besuch eines Handelsvertreters","Intern bedeutet: Informationen, die im eigenen Betrieb schon vorhanden sind, etwa Lieferantendatei oder alte Bestellungen."],
+["Wann ist die Bestellmenge optimal?","Wenn die Summe aus Bestell- und Lagerhaltungskosten am geringsten ist","Wenn die Lagerkosten null sind","Wenn der Mengenrabatt am höchsten ist","Wenn die Bestellkosten am geringsten sind","Viele kleine Bestellungen erhöhen die Bestellkosten, wenige große erhöhen die Lagerkosten. Optimal ist der Punkt, an dem beide zusammen am niedrigsten sind."],
+["Welcher Nachteil entsteht durch sehr große Bestellmengen?","Hohe Kapitalbindung und hohe Lagerkosten","Höhere Bestellkosten pro Jahr","Geringere Mengenrabatte","Häufigere Fehlmengen","Große Mengen liegen lange im Lager, binden Geld und verursachen Kosten für Raum, Versicherung und Schwund."],
+["Ein Schuhgeschäft führt nur Sportschuhe, davon aber 300 Modelle. Das Sortiment ist …","schmal und tief","breit und flach","breit und tief","schmal und flach","Nur eine Warengruppe bedeutet schmal, viele Modelle innerhalb dieser Gruppe bedeuten tief. Typisch für Fachgeschäfte."],
+["Was bedeutet Just-in-time-Beschaffung?","Die Ware wird erst kurz vor dem Bedarf angeliefert, das Lager bleibt klein.","Die Ware wird einmal jährlich in großen Mengen gekauft.","Die Ware wird nur gegen Vorkasse geliefert.","Der Kunde holt die Ware direkt beim Hersteller ab.","Just in time spart Lagerkosten, verlangt aber sehr zuverlässige Lieferer und gute Planung."],
+["Ein Händler legt fest, wie viel Geld er in einem Zeitraum für den Einkauf ausgeben darf. Wie heißt das?","Limitrechnung (Einkaufslimit)","Angebotsvergleich","Bestellrhythmus","Inventur","Mit der Limitrechnung wird verhindert, dass zu viel Kapital in Ware gebunden wird. Ein Teil des Limits bleibt oft als Reserve für Nachbestellungen."]]},
+{id:'kv',n:'Burg des Kaufvertrags',f:'Der Paragraphenritter',c:'#f7e3a8',i:'scroll',sub:'Antrag und Annahme, Geschäftsfähigkeit, Eigentum, Erfüllungsort, Lieferbedingungen',
+lore:['<b>Kaufvertrag</b> = zwei übereinstimmende Willenserklärungen: Antrag und Annahme. Den Antrag kann Käufer oder Verkäufer machen.',
+'<b>Angebot</b> ist verbindlich, außer bei Freizeichnungsklauseln wie „freibleibend“, „unverbindlich“, „solange Vorrat reicht“ (Menge) oder „Preis freibleibend“ (Preis).',
+'<b>Schaufenster, Prospekt, Webshop</b> sind kein Angebot, sondern eine Aufforderung zur Abgabe eines Angebots. Das Angebot macht der Kunde.',
+'<b>Bindungsfrist:</b> mündlich und telefonisch nur während des Gesprächs, schriftlich so lange, wie unter normalen Umständen eine Antwort zu erwarten ist.',
+'<b>Geschäftsfähigkeit:</b> unter 7 Jahren geschäftsunfähig, 7 bis 17 beschränkt geschäftsfähig (Taschengeldparagraf § 110 BGB), ab 18 voll geschäftsfähig.',
+'<b>Besitz</b> = tatsächliche Herrschaft über eine Sache, <b>Eigentum</b> = rechtliche Herrschaft. Beim Eigentumsvorbehalt bleibt der Verkäufer bis zur vollständigen Zahlung Eigentümer.',
+'<b>Erfüllungsort</b> ohne Vereinbarung: Sitz des Schuldners. Warenschulden sind Holschulden, Geldschulden sind Schickschulden. „Ab Werk“: Käufer trägt die Versandkosten, „frei Haus“: Verkäufer.',
+'<b>Verbrauchsgüterkauf</b> (Unternehmer verkauft an Verbraucher): Die Gefahr geht erst bei Übergabe an den Kunden über, auch beim Versand. Online gilt ein Widerrufsrecht von 14 Tagen.'],
+q:[["Eine Jacke liegt mit Preisschild im Schaufenster. Rechtlich ist das …","eine Aufforderung zur Abgabe eines Angebots","ein verbindliches Angebot","ein Kaufvertrag unter Vorbehalt","eine Anfrage des Händlers","Der Kunde macht an der Kasse das Angebot (Antrag), der Händler nimmt es an. Deshalb muss der Händler auch bei einem falschen Preisschild nicht zu diesem Preis verkaufen."],
+["Ein Lieferer schreibt in sein Angebot „Preis freibleibend“. Was bedeutet das?","Der Preis ist unverbindlich, der Rest des Angebots bleibt verbindlich.","Das ganze Angebot ist unverbindlich.","Der Käufer darf den Preis selbst bestimmen.","Die Lieferung erfolgt kostenlos.","Freizeichnungsklauseln schränken die Bindung nur so weit ein, wie sie formuliert sind. Hier betrifft es nur den Preis."],
+["Ein 16-Jähriger kauft von seinem Taschengeld eine Jacke für 60 € und bezahlt sofort. Der Vertrag ist …","von Anfang an wirksam (Taschengeldparagraf).","schwebend unwirksam, bis die Eltern zustimmen.","nichtig.","nur mit Ausweis des Kunden gültig.","Nach § 110 BGB sind Verträge Minderjähriger wirksam, wenn sie mit Mitteln bewirkt werden, die ihnen zur freien Verfügung überlassen wurden, und vollständig bezahlt sind."],
+["Eine 15-Jährige kauft ohne Zustimmung der Eltern ein Smartphone für 600 € auf Raten. Der Vertrag ist …","schwebend unwirksam, bis die Eltern ihn genehmigen oder ablehnen","sofort wirksam","nichtig","wirksam, weil Ratenzahlung vereinbart wurde","Ratenkäufe fallen nie unter den Taschengeldparagrafen. Der Vertrag hängt von der Genehmigung der gesetzlichen Vertreter ab."],
+["Ein 6-jähriges Kind kauft allein ein Spielzeug. Rechtlich ist der Vertrag …","nichtig, weil das Kind geschäftsunfähig ist","schwebend unwirksam","wirksam, wenn das Kind bar bezahlt","wirksam bei Beträgen unter 10 €","Kinder unter 7 Jahren sind geschäftsunfähig, ihre Willenserklärungen sind nichtig. Sie können höchstens als Bote der Eltern handeln."],
+["Eine Kundin hat einen Staubsauger unter Eigentumsvorbehalt gekauft und noch nicht vollständig bezahlt. Sie ist …","Besitzerin, aber noch nicht Eigentümerin","Eigentümerin, aber nicht Besitzerin","Besitzerin und Eigentümerin","weder Besitzerin noch Eigentümerin","Sie hat das Gerät zu Hause (Besitz), das Eigentum geht aber erst mit der letzten Zahlung über."],
+["Ein Kunde bestellt aus einem Katalog, ohne dass vorher ein Angebot an ihn ging. Wie entsteht der Kaufvertrag?","Die Bestellung ist der Antrag, der Vertrag entsteht durch Annahme, zum Beispiel Auftragsbestätigung oder Lieferung.","Der Vertrag entsteht schon mit der Bestellung.","Der Katalog war der Antrag, die Bestellung die Annahme.","Es entsteht kein Vertrag, weil kein Angebot vorlag.","Ein Katalog ist nur eine Aufforderung. Deshalb ist die Bestellung hier der Antrag, den der Händler noch annehmen muss."],
+["Was bedeutet die Lieferbedingung „frei Haus“?","Der Verkäufer trägt alle Versandkosten bis zum Käufer.","Der Käufer trägt alle Versandkosten.","Die Ware wird nicht versichert.","Der Käufer muss die Ware selbst abholen.","„Frei Haus“ ist für den Käufer die günstigste Bedingung. Das Gegenteil ist „ab Werk“, dann zahlt der Käufer alles ab dem Lager des Verkäufers."],
+["Wo ist der gesetzliche Erfüllungsort für die Lieferung der Ware?","Am Wohn- oder Geschäftssitz des Verkäufers","Am Wohnsitz des Käufers","Immer am Sitz des Gerichts","Dort, wo die Ware hergestellt wurde","Ohne Vereinbarung gilt der Sitz des Schuldners. Bei der Warenschuld ist der Verkäufer Schuldner, deshalb ist die Ware gesetzlich eine Holschuld."],
+["Ein Onlinehändler verschickt einen Fernseher an eine Privatkundin. Das Paket geht beim Transport verloren. Wer trägt das Risiko?","Der Händler, er muss erneut liefern oder den Kaufpreis erstatten.","Die Kundin, weil die Ware versendet wurde.","Das Transportunternehmen allein gegenüber der Kundin.","Beide je zur Hälfte.","Beim Verbrauchsgüterkauf geht die Gefahr erst mit Übergabe an den Verbraucher über. Zwischen zwei Kaufleuten wäre es anders."],
+["Wie lange kann ein Verbraucher einen Onlinekauf ohne Angabe von Gründen widerrufen?","14 Tage","7 Tage","30 Tage","Gar nicht, gekauft ist gekauft","Bei Fernabsatzverträgen gibt es ein gesetzliches Widerrufsrecht von 14 Tagen ab Erhalt der Ware. Im Ladengeschäft gibt es das nicht."],
+["Was gilt, wenn eine individuelle Vereinbarung den AGB widerspricht?","Die individuelle Vereinbarung hat Vorrang.","Die AGB haben immer Vorrang.","Beide sind ungültig.","Es gilt die Regel, die für den Verkäufer günstiger ist.","Persönlich ausgehandelte Absprachen gehen den vorformulierten AGB vor (§ 305b BGB)."]]},
+{id:'we',n:'Tor des Wareneingangs',f:'Der Kistenmimik',c:'#ff9f5a',i:'chest',sub:'Warenannahme, Prüfung, Mängelarten, Mängelrüge, Rechte des Käufers',
+lore:['<b>Sofort in Anwesenheit des Fahrers prüfen:</b> Anschrift richtig? Anzahl der Packstücke stimmt mit Lieferschein bzw. Frachtbrief überein? Verpackung äußerlich unbeschädigt?',
+'<b>Bei äußeren Schäden:</b> Annahme verweigern oder unter Vorbehalt annehmen und den Schaden vom Fahrer schriftlich bestätigen lassen (Tatbestandsaufnahme).',
+'<b>Unverzüglich danach:</b> Ware auspacken und mit Lieferschein und Bestellung vergleichen: Art, Menge, Qualität, Beschaffenheit. Erfassung im Warenwirtschaftssystem.',
+'<b>Rügepflicht § 377 HGB</b> beim zweiseitigen Handelskauf: offene Mängel unverzüglich rügen, versteckte unverzüglich nach Entdeckung (innerhalb der Gewährleistung von 2 Jahren). Sonst gehen die Rechte verloren.',
+'<b>Sachmängel:</b> Mangel in der Art (Falschlieferung), Menge (zu wenig), Qualität bzw. Beschaffenheit, falsche Werbeaussage, Montagefehler, fehlerhafte Montageanleitung. <b>Rechtsmangel:</b> Die Ware gehört einem Dritten.',
+'<b>Nach Erkennbarkeit:</b> offener, versteckter und arglistig verschwiegener Mangel.',
+'<b>Rechte des Käufers:</b> Vorrangig Nacherfüllung (der Käufer wählt Nachbesserung oder Ersatzlieferung). Erst wenn sie scheitert: Rücktritt oder Minderung, bei Verschulden zusätzlich Schadensersatz.'],
+q:[["Was prüfst du sofort in Anwesenheit des Fahrers?","Anschrift, Anzahl der Packstücke und äußere Verpackung","Die Qualität jedes einzelnen Artikels","Ob die Rechnung rechnerisch richtig ist","Die Haltbarkeitsdaten aller Produkte","Der Fahrer kann nicht warten, bis alles ausgepackt ist. Sofort geprüft wird nur, was von außen erkennbar ist."],
+["Ein Karton ist sichtbar eingedrückt. Wie reagierst du richtig?","Annahme verweigern oder den Schaden auf dem Ablieferungsbeleg vermerken und vom Fahrer bestätigen lassen","Annehmen und später beim Lieferer anrufen","Den Karton annehmen und sofort selbst zurückschicken","Den Fahrer bitten, eine neue Lieferung zu bringen","Ohne schriftliche Bestätigung des Fahrers kannst du später kaum beweisen, dass der Schaden schon bei Lieferung bestand."],
+["Statt 50 Hemden in Größe M werden 50 Hemden in Größe L geliefert. Welcher Mangel liegt vor?","Mangel in der Art (Falschlieferung)","Mangel in der Menge","Rechtsmangel","Kein Mangel, die Menge stimmt","Geliefert wurde etwas anderes als bestellt. Das ist eine Falschlieferung und zählt zu den Sachmängeln."],
+["Ein Mangel zeigt sich erst nach mehreren Wochen beim Gebrauch. Das ist ein …","versteckter Mangel","offener Mangel","arglistig verschwiegener Mangel","Rechtsmangel","Versteckte Mängel sind bei der Prüfung trotz Sorgfalt nicht erkennbar. Sie müssen unverzüglich nach Entdeckung gerügt werden."],
+["Wie schnell musst du beim zweiseitigen Handelskauf einen offenen Mangel rügen?","Unverzüglich, also ohne schuldhaftes Zögern","Innerhalb von 14 Tagen","Innerhalb von 2 Jahren","Innerhalb von 6 Monaten","§ 377 HGB verlangt unverzügliche Untersuchung und Rüge. Wer zu spät rügt, verliert seine Gewährleistungsrechte."],
+["Welches Recht hat der Käufer bei mangelhafter Lieferung zuerst?","Nacherfüllung (Nachbesserung oder Ersatzlieferung)","Sofortiger Rücktritt vom Vertrag","Minderung des Kaufpreises","Schadensersatz statt der Leistung","Der Verkäufer bekommt zunächst eine zweite Chance. Erst wenn die Nacherfüllung scheitert, sind Rücktritt oder Minderung möglich."],
+["Wer entscheidet zwischen Reparatur und neuer Ware bei der Nacherfüllung?","Der Käufer, außer die gewählte Art ist für den Verkäufer unverhältnismäßig teuer","Immer der Verkäufer","Der Hersteller","Ein Sachverständiger","Nach § 439 BGB hat der Käufer das Wahlrecht. Der Verkäufer kann nur bei unverhältnismäßigen Kosten auf die andere Art ausweichen."],
+["Wann darf der Käufer zurücktreten oder mindern?","Wenn die Nacherfüllung fehlschlägt, verweigert wird oder eine angemessene Frist erfolglos abläuft","Sofort bei jedem Mangel","Nur wenn der Verkäufer zustimmt","Erst nach einem Gerichtsurteil","Eine Nachbesserung gilt in der Regel nach dem zweiten erfolglosen Versuch als fehlgeschlagen."],
+["Was bedeutet Minderung?","Herabsetzung des Kaufpreises","Rückgabe der Ware gegen Geld","Lieferung einer kleineren Menge","Verlängerung der Zahlungsfrist","Der Käufer behält die mangelhafte Ware und zahlt weniger."],
+["Ein Mangel ist nur unerheblich, etwa ein winziger Kratzer an der Rückseite. Welches Recht ist ausgeschlossen?","Rücktritt vom Vertrag","Minderung","Nacherfüllung","Alle Rechte","Bei unerheblichen Mängeln ist der Rücktritt ausgeschlossen. Minderung bleibt möglich."],
+["Worin unterscheiden sich Lieferschein und Rechnung?","Der Lieferschein belegt die gelieferte Ware, die Rechnung fordert zur Zahlung auf.","Beide sind dasselbe Dokument.","Die Rechnung kommt immer vor der Ware.","Der Lieferschein enthält immer die Umsatzsteuer.","Beim Wareneingang wird mit dem Lieferschein geprüft, die Rechnung geht nach sachlicher und rechnerischer Prüfung in die Buchhaltung."],
+["Welches Beispiel ist ein Rechtsmangel?","Die gelieferte Ware war gestohlen und gehört einem Dritten.","Die Ware hat Kratzer.","Es fehlen 10 Stück.","Die Montageanleitung ist falsch.","Bei einem Rechtsmangel kann der Verkäufer dem Käufer kein unbelastetes Eigentum verschaffen."]]},
+{id:'ls',n:'Sumpf der Lieferstörungen',f:'Der Verzugswurm',c:'#a6d84f',i:'hour',sub:'Lieferungsverzug, Annahmeverzug, Zahlungsverzug, Mahnverfahren, Verjährung',
+lore:['<b>Lieferungsverzug:</b> Fälligkeit, Mahnung und Verschulden des Lieferers. Keine Mahnung nötig bei kalendermäßig bestimmtem Termin („am 12.05.“, „bis Ende KW 20“), beim Fixkauf oder bei ernsthafter Verweigerung.',
+'<b>Rechte ohne Nachfrist:</b> Lieferung verlangen und Ersatz des Verzögerungsschadens. <b>Nach erfolgloser Nachfrist:</b> Rücktritt und/oder Schadensersatz statt der Leistung. Beim Fixkauf ist keine Nachfrist nötig.',
+'<b>Schaden:</b> konkret (z. B. Mehrkosten eines Deckungskaufs) oder abstrakt (entgangener Gewinn). Eine <b>Konventionalstrafe</b> ist vertraglich vereinbart und ohne Schadensnachweis fällig.',
+'<b>Annahmeverzug:</b> Der Käufer nimmt ordnungsgemäß gelieferte Ware nicht an. Der Verkäufer darf sie auf Kosten des Käufers einlagern und nach Androhung versteigern lassen (Selbsthilfeverkauf). Verderbliche Ware: Notverkauf ohne Androhung.',
+'<b>Zahlungsverzug:</b> spätestens 30 Tage nach Fälligkeit und Zugang der Rechnung, bei Verbrauchern nur, wenn die Rechnung darauf hinweist. Verzugszinsen: Verbraucher 5, Unternehmen 9 Prozentpunkte über dem Basiszinssatz, unter Unternehmen plus 40 € Pauschale.',
+'<b>Gerichtliches Mahnverfahren:</b> Antrag auf Mahnbescheid beim Mahngericht. Schuldner zahlt, legt binnen 2 Wochen Widerspruch ein (dann Klage) oder schweigt. Dann Vollstreckungsbescheid (Einspruch 2 Wochen), danach Zwangsvollstreckung.',
+'<b>Verjährung:</b> regelmäßig 3 Jahre, beginnend mit Ende des Jahres der Entstehung. Neubeginn durch Anerkenntnis (z. B. Abschlagszahlung) oder Vollstreckungshandlung, Hemmung z. B. durch Mahnbescheid oder Klage.'],
+q:[["Im Vertrag steht „Lieferung am 12. Mai“. Die Ware kommt nicht. Musst du mahnen, damit der Lieferer in Verzug ist?","Nein, bei einem kalendermäßig bestimmten Termin ist keine Mahnung nötig.","Ja, ohne Mahnung gibt es nie Verzug.","Ja, aber nur schriftlich per Einschreiben.","Nein, Verzug tritt erst nach 30 Tagen ein.","Wenn der Termin nach dem Kalender bestimmt ist, ersetzt der Kalender die Mahnung."],
+["Vereinbart ist „Lieferung schnellstmöglich“. Was ist nötig, damit der Lieferer in Verzug kommt?","Eine Mahnung","Nichts, er ist sofort in Verzug","Eine Klage","Ein Mahnbescheid","Ohne festen Kalendertermin muss der Käufer den Lieferer mahnen."],
+["Welche Voraussetzungen hat der Lieferungsverzug?","Fälligkeit, Mahnung (falls nötig) und Verschulden des Lieferers","Nur das Überschreiten des Liefertermins","Fälligkeit und eine Konventionalstrafe","Eine Mängelrüge","Fehlt das Verschulden, etwa bei höherer Gewalt, kommt der Lieferer nicht in Verzug und schuldet keinen Schadensersatz."],
+["Wegen eines Unwetters sind alle Straßen gesperrt, der Lieferer kann nicht liefern. Was gilt?","Schadensersatz kann nicht verlangt werden, weil kein Verschulden vorliegt.","Der Lieferer muss vollen Schadensersatz zahlen.","Der Käufer muss die Ware trotzdem sofort bezahlen.","Der Vertrag ist automatisch nichtig.","Höhere Gewalt hat der Lieferer nicht zu vertreten. Nach einer erfolglosen Frist kann der Käufer aber trotzdem zurücktreten."],
+["Die angemessene Nachfrist ist erfolglos abgelaufen. Welche Rechte hat der Käufer jetzt?","Rücktritt vom Vertrag und/oder Schadensersatz statt der Leistung","Nur noch Lieferung verlangen","Nur Minderung","Gar keine mehr","Nach der Nachfrist kann der Käufer sich von der Lieferung lösen und gegebenenfalls Schadensersatz fordern."],
+["Weihnachtsbäume sind „fix zum 10.12.“ bestellt und kommen nicht. Was gilt?","Der Käufer kann ohne Nachfrist vom Vertrag zurücktreten.","Der Käufer muss eine Nachfrist von 2 Wochen setzen.","Der Käufer muss die Bäume auch im Januar noch abnehmen.","Der Vertrag bleibt bestehen, nur der Preis sinkt.","Beim Fixkauf steht und fällt das Geschäft mit dem Termin. Eine Nachfrist ist nicht nötig."],
+["Wegen des Lieferverzugs kauft der Händler die Ware anderswo 400 € teurer ein. Wie heißt das?","Deckungskauf, der Mehrpreis ist ein konkreter Schaden","Selbsthilfeverkauf","Konventionalstrafe","Notverkauf","Der Mehrpreis des Deckungskaufs kann bei Verschulden vom säumigen Lieferer verlangt werden."],
+["Was ist eine Konventionalstrafe?","Eine vertraglich vereinbarte Strafe, die ohne Schadensnachweis fällig wird","Eine Strafe vom Gericht","Ein gesetzlicher Verzugszins","Ein Bußgeld der IHK","Sie muss im Vertrag vereinbart sein und erspart den oft schwierigen Nachweis eines Schadens."],
+["Ein Kunde verweigert ohne Grund die Annahme ordnungsgemäß gelieferter Ware. Was darf der Verkäufer?","Die Ware auf Kosten des Käufers einlagern und nach Androhung versteigern lassen","Die Ware sofort vernichten","Die Ware behalten und trotzdem den vollen Preis verlangen, ohne weitere Schritte","Nichts, der Kunde darf ablehnen","Das ist Annahmeverzug. Der Selbsthilfeverkauf muss angedroht werden, außer die Ware verdirbt schnell."],
+["Wie hoch sind die gesetzlichen Verzugszinsen gegenüber einem Verbraucher?","5 Prozentpunkte über dem Basiszinssatz","9 Prozentpunkte über dem Basiszinssatz","Fest 5 % pro Jahr","8 Prozentpunkte über dem Basiszinssatz","9 Prozentpunkte gelten nur, wenn kein Verbraucher beteiligt ist, also zwischen Unternehmen."],
+["Welche Pauschale darf ein Unternehmen zusätzlich verlangen, wenn ein anderes Unternehmen in Zahlungsverzug ist?","40 €","5 €","100 €","10 % der Rechnung","Die Verzugspauschale von 40 € gibt es nur im Geschäftsverkehr zwischen Unternehmen."],
+["Wie lange hat der Schuldner Zeit, gegen einen Mahnbescheid Widerspruch einzulegen?","2 Wochen","1 Woche","1 Monat","3 Monate","Nach einem Widerspruch geht es ins streitige Verfahren, also zur Klage vor Gericht."],
+["Was passiert, wenn der Schuldner auf den Mahnbescheid gar nicht reagiert?","Der Gläubiger beantragt einen Vollstreckungsbescheid.","Die Forderung erlischt.","Die Forderung ist sofort verjährt.","Es kommt automatisch zur Klage.","Gegen den Vollstreckungsbescheid kann der Schuldner noch binnen 2 Wochen Einspruch einlegen, sonst folgt die Zwangsvollstreckung."],
+["Eine Forderung gegen einen Kunden entstand am 15.04.2026. Wann verjährt sie regulär?","Mit Ablauf des 31.12.2029","Am 15.04.2029","Am 31.12.2028","Am 15.04.2027","Die regelmäßige Verjährung von 3 Jahren beginnt erst am Ende des Jahres der Entstehung, also am 31.12.2026."],
+["Der Schuldner leistet eine Abschlagszahlung. Was bewirkt das bei der Verjährung?","Die Verjährung beginnt neu (Anerkenntnis).","Die Verjährung wird nur gehemmt.","Nichts.","Die Forderung ist sofort verjährt.","Mit einer Teilzahlung erkennt der Schuldner die Forderung an. Die 3-Jahres-Frist beginnt dann von vorn."]]},
+{id:'lag',n:'Gewölbe des Lagers',f:'Der Inventurgolem',c:'#86b6ff',i:'shelf',sub:'Lagergrundsätze, Bestände, Lagerkennzahlen, Inventur',
+lore:['<b>Aufgaben des Lagers:</b> Verkaufsbereitschaft sichern, zeitliche und mengenmäßige Unterschiede ausgleichen, Veredelung (Reifen von Käse, Wein), Spekulation.',
+'<b>Lagergrundsätze:</b> Geräumigkeit, Übersichtlichkeit (feste Plätze oder chaotische Lagerung per EDV), Sauberkeit, Sicherheit (Brandschutz, Diebstahl, Unfallverhütung), Pflege und <b>Fifo</b>: first in, first out.',
+'<b>Mindestbestand</b> = eiserne Reserve. <b>Meldebestand</b> = Tagesabsatz × Lieferzeit + Mindestbestand. <b>Höchstbestand</b> = maximale Lagermenge.',
+'<b>Ø Lagerbestand</b> = (Anfangsbestand + Endbestand) : 2 oder (Jahresanfangsbestand + 12 Monatsendbestände) : 13.',
+'<b>Umschlagshäufigkeit</b> = Wareneinsatz : Ø Lagerbestand. <b>Ø Lagerdauer</b> = 360 : Umschlagshäufigkeit. <b>Lagerzinssatz</b> = Jahreszinssatz × Ø Lagerdauer : 360.',
+'<b>Hohe Umschlagshäufigkeit</b> bedeutet kurze Lagerdauer, wenig Kapitalbindung, geringe Lagerkosten und weniger Risiko durch Schwund oder Veralten.',
+'<b>Inventur</b> = körperliche Bestandsaufnahme durch Zählen, Messen, Wiegen (§ 240 HGB). Stichtagsinventur (etwa 10 Tage vor bzw. nach dem Stichtag), verlegte Inventur (3 Monate vor bis 2 Monate nach), permanente Inventur und Stichprobeninventur.',
+'<b>Inventurdifferenz:</b> Soll-Bestand im Warenwirtschaftssystem weicht vom gezählten Ist-Bestand ab. Ursachen: Diebstahl, Bruch, Verderb, Erfassungsfehler.'],
+q:[["Was bedeutet der Lagergrundsatz Fifo?","Was zuerst eingelagert wurde, wird zuerst verkauft.","Was zuletzt eingelagert wurde, wird zuerst verkauft.","Die teuerste Ware wird zuerst verkauft.","Jede Ware hat einen festen Lagerplatz.","First in, first out verhindert, dass ältere Ware ihr Mindesthaltbarkeitsdatum überschreitet. Deshalb wird neue Ware nach hinten geräumt."],
+["Tagesabsatz 20 Stück, Lieferzeit 6 Tage, Mindestbestand 40 Stück. Wie hoch ist der Meldebestand?","160 Stück","120 Stück","140 Stück","200 Stück","20 × 6 = 120 Stück Verbrauch während der Lieferzeit, plus 40 Stück Mindestbestand ergibt 160 Stück."],
+["Die Umschlagshäufigkeit eines Artikels steigt. Was folgt daraus?","Die Kapitalbindung sinkt.","Die Lagerdauer steigt.","Die Lagerkosten steigen.","Das Lagerrisiko steigt.","Die Ware liegt kürzer im Lager, also ist weniger Geld gebunden und das Risiko sinkt."],
+["Die Umschlagshäufigkeit beträgt 8. Wie lange liegt die Ware durchschnittlich im Lager?","45 Tage","8 Tage","30 Tage","60 Tage","360 : 8 = 45 Tage."],
+["Wozu dient der Mindestbestand?","Als Sicherheitspuffer bei Lieferverzögerungen oder unerwartet hoher Nachfrage","Er löst die Bestellung aus.","Er gibt die maximale Lagermenge an.","Er ist der Bestand am Jahresende.","Der Mindestbestand soll nur im Notfall angegriffen werden. Die Bestellung löst der Meldebestand aus."],
+["In welchem Zeitraum darf eine verlegte Inventur stattfinden?","3 Monate vor bis 2 Monate nach dem Bilanzstichtag","10 Tage vor bis 10 Tage nach dem Stichtag","Nur am Stichtag selbst","Jederzeit im Geschäftsjahr","Bei der verlegten Inventur wird der Bestand anschließend wertmäßig auf den Stichtag fortgeschrieben oder zurückgerechnet."],
+["Was kennzeichnet die permanente Inventur?","Die Bestände werden laufend fortgeschrieben, die körperliche Aufnahme wird über das Jahr verteilt.","Es wird gar nicht mehr gezählt.","Alle Artikel werden täglich gezählt.","Es wird nur eine Stichprobe gezählt.","Ein Warenwirtschaftssystem führt die Bestände. Trotzdem muss jeder Artikel mindestens einmal im Jahr gezählt werden."],
+["Welche Ursache ist für Inventurdifferenzen im Einzelhandel besonders typisch?","Diebstahl durch Kunden oder Mitarbeitende","Zu hohe Verkaufspreise","Zu hohe Rabatte des Lieferers","Ein zu großes Sortiment","Daneben spielen Bruch, Verderb und Fehler bei der Erfassung (falsch gescannte Artikel, Lieferscheinfehler) eine Rolle."],
+["Was ist ein Vorteil der chaotischen Lagerhaltung?","Bessere Raumausnutzung, weil freie Plätze per EDV vergeben werden","Jeder Mitarbeiter kennt den Platz auswendig.","Sie funktioniert ganz ohne EDV.","Ware wird nie falsch einsortiert.","Ohne zuverlässige EDV findet man die Ware allerdings nicht mehr wieder."],
+["Was gehört NICHT zu den Lagerkosten?","Bezugskosten wie die Fracht beim Einkauf","Miete für den Lagerraum","Zinsen für das im Lager gebundene Kapital","Versicherung der Lagerbestände","Fracht beim Einkauf gehört in die Bezugskalkulation und erhöht den Bezugspreis."],
+["Anfangsbestand 30.000 €, Endbestand 50.000 €. Wie hoch ist der durchschnittliche Lagerbestand?","40.000 €","80.000 €","20.000 €","50.000 €","(30.000 + 50.000) : 2 = 40.000 €."],
+["Jahreszinssatz 6 %, durchschnittliche Lagerdauer 60 Tage. Wie hoch ist der Lagerzinssatz?","1 %","6 %","10 %","0,6 %","6 × 60 : 360 = 1 %. Er zeigt die Zinskosten für die Zeit, in der das Kapital im Lager gebunden ist."]]},
+{id:'kal',n:'Schmiede der Kalkulation',f:'Der Prozentdrache',c:'#ff6b5b',i:'pct',sub:'Bezugskalkulation, Verkaufskalkulation, Zuschlag, Handelsspanne, Mischkalkulation',
+lore:['<b>Bezugskalkulation:</b> Listeneinkaufspreis − Liefererrabatt = Zieleinkaufspreis − Liefererskonto = Bareinkaufspreis + Bezugskosten = <b>Bezugspreis</b> (Einstandspreis).',
+'<b>Verkaufskalkulation:</b> Bezugspreis + Handlungskosten (Zuschlag auf den Bezugspreis) = Selbstkosten + Gewinn (Zuschlag auf die Selbstkosten) = Nettoverkaufspreis + Umsatzsteuer = <b>Bruttoverkaufspreis</b>.',
+'<b>Umsatzsteuer:</b> regulär 19 %, ermäßigt 7 % (z. B. viele Lebensmittel, Bücher). Brutto → Netto: Brutto : 1,19 bzw. : 1,07.',
+'<b>Kalkulationszuschlag</b> = (Nettoverkaufspreis − Bezugspreis) : Bezugspreis × 100. <b>Kalkulationsfaktor</b> = Nettoverkaufspreis : Bezugspreis.',
+'<b>Handelsspanne</b> = (Nettoverkaufspreis − Bezugspreis) : Nettoverkaufspreis × 100. Sie ist immer kleiner als der Kalkulationszuschlag.',
+'<b>Rückwärtskalkulation:</b> vom Marktpreis zum höchstens zahlbaren Einkaufspreis. <b>Differenzkalkulation:</b> Einkaufs- und Verkaufspreis stehen fest, der Gewinn ist der Rest.',
+'<b>Mischkalkulation:</b> Artikel mit niedrigem Aufschlag (Lockvögel, Grundnahrungsmittel) werden durch Artikel mit hohem Aufschlag (Ausgleichsträger) ausgeglichen.'],
+q:[["In welcher Reihenfolge rechnest du die Bezugskalkulation?","Listeneinkaufspreis − Rabatt − Skonto + Bezugskosten","Listeneinkaufspreis − Skonto − Rabatt + Bezugskosten","Listeneinkaufspreis + Bezugskosten − Rabatt − Skonto","Listeneinkaufspreis − Rabatt + Bezugskosten − Skonto","Rabatt wird zuerst abgezogen, Skonto vom Zieleinkaufspreis. Bezugskosten kommen zum Schluss dazu, weil auf sie kein Rabatt gewährt wird."],
+["Listeneinkaufspreis 200 €, Rabatt 10 %, Skonto 2 %, Bezugskosten 5 €. Wie hoch ist der Bezugspreis?","181,40 €","183,00 €","176,40 €","180,00 €","200 − 20 = 180,00 Zieleinkaufspreis; 180 − 3,60 = 176,40 Bareinkaufspreis; + 5,00 = 181,40 € Bezugspreis."],
+["Ein Artikel kostet brutto 119,00 € (19 % USt). Wie hoch ist der Nettoverkaufspreis?","100,00 €","96,39 €","95,20 €","99,00 €","119 : 1,19 = 100 €. Ein häufiger Fehler ist, 19 % von 119 abzuziehen. Die 19 % beziehen sich aber auf den Nettopreis."],
+["Bezugspreis 50 €, Nettoverkaufspreis 80 €. Wie hoch ist der Kalkulationszuschlag?","60 %","37,5 %","30 %","160 %","(80 − 50) : 50 × 100 = 60 %."],
+["Bezugspreis 50 €, Nettoverkaufspreis 80 €. Wie hoch ist die Handelsspanne?","37,5 %","60 %","30 %","62,5 %","(80 − 50) : 80 × 100 = 37,5 %. Die Spanne bezieht sich auf den Verkaufspreis, der Zuschlag auf den Bezugspreis."],
+["Der Kalkulationsfaktor beträgt 1,8, der Bezugspreis 25 €. Wie hoch ist der Nettoverkaufspreis?","45,00 €","43,00 €","26,80 €","13,89 €","25 × 1,8 = 45 €. Mit dem Faktor rechnest du in einem Schritt vom Bezugspreis zum Verkaufspreis."],
+["Worauf wird der Handlungskostenzuschlag berechnet?","Auf den Bezugspreis","Auf die Selbstkosten","Auf den Nettoverkaufspreis","Auf den Listeneinkaufspreis","Handlungskosten (Miete, Personal, Energie) werden anteilig auf den Bezugspreis aufgeschlagen."],
+["Worauf wird der Gewinnzuschlag berechnet?","Auf die Selbstkosten","Auf den Bezugspreis","Auf den Bruttoverkaufspreis","Auf den Bareinkaufspreis","Gewinn = Selbstkosten × Gewinnzuschlag. Erst danach kommt die Umsatzsteuer."],
+["Was versteht man unter Mischkalkulation?","Niedrige Aufschläge bei manchen Artikeln werden durch höhere Aufschläge bei anderen ausgeglichen.","Jeder Artikel bekommt denselben Aufschlag.","Mehrere Lieferer werden gemischt.","Brutto- und Nettopreise werden gemischt angegeben.","Beispiel: Butter wird knapp kalkuliert und lockt Kunden, an Feinkost oder Zubehör wird mehr verdient."],
+["Wann wendest du die Rückwärtskalkulation an?","Wenn der Verkaufspreis durch Markt oder Konkurrenz vorgegeben ist","Wenn der Einkaufspreis feststeht","Wenn keine Umsatzsteuer anfällt","Nur bei Sonderangeboten des Lieferers","Du rechnest vom erzielbaren Verkaufspreis zurück, um zu sehen, wie viel du im Einkauf höchstens zahlen darfst."],
+["Welcher Umsatzsteuersatz gilt in der Regel für Grundnahrungsmittel wie Brot?","7 %","19 %","0 %","16 %","Viele Lebensmittel sind ermäßigt besteuert. Ausnahmen gibt es etwa bei vielen Getränken, dort gelten 19 %."],
+["Lieferbedingung: 2 % Skonto bei Zahlung in 10 Tagen, sonst 30 Tage Ziel. Wie hoch ist der Jahreszins des Lieferantenkredits ungefähr?","36 %","2 %","24 %","12 %","2 × 360 : (30 − 10) = 36 %. Skonto auszunutzen lohnt sich fast immer, notfalls sogar mit Kontokorrentkredit."]]},
+{id:'vk',n:'Markt der Verkaufskunst',f:'Die Feilschende Sphinx',c:'#ff8fc7',i:'scale',sub:'Verkaufsgespräch, Fragetechnik, Argumentation, Einwände, Warenpräsentation, Reklamation',
+lore:['<b>Phasen des Verkaufsgesprächs:</b> Kontaktaufnahme → Bedarfsermittlung → Warenvorlage → Verkaufsargumentation → Preisnennung → Einwandbehandlung → Zusatzangebote → Kaufabschluss → Verabschiedung.',
+'<b>Bedarfsermittlung:</b> direkt mit offenen W-Fragen („Wofür möchten Sie …?“) oder indirekt durch Vorlegen von Ware und Beobachten. Die Alternativfrage („lieber Blau oder Grün?“) lenkt zur Entscheidung.',
+'<b>Argumentation im Sie-Stil:</b> Produktmerkmal → Kundennutzen. „Der Rucksack ist wasserdicht, so bleiben Ihre Unterlagen auch bei Regen trocken.“',
+'<b>Preisnennung:</b> Sandwich-Methode: Nutzen, Preis, Nutzen. Keine abwertenden Wörter wie „nur“ oder „leider“.',
+'<b>Einwände:</b> Ja-aber-Methode, Rückfragemethode, Bumerang-Methode (der Einwand wird zum Argument), Vorwegnahme. Zusatzangebote erst nach der Kaufentscheidung.',
+'<b>Warenplatzierung:</b> Sichtzone (Augenhöhe, beste Zone), Griffzone, Reck- und Bückzone. Rechtslauf der Kunden, Quengelware an der Kasse, Impulsartikel.',
+'<b>Umtausch ohne Mangel</b> ist Kulanz. <b>Gewährleistung:</b> gesetzlich 2 Jahre gegen den Verkäufer. <b>Garantie:</b> freiwillig, meist vom Hersteller. <b>Beweislastumkehr:</b> Zeigt sich ein Mangel innerhalb 1 Jahres, wird vermutet, dass er schon bei Übergabe da war.',
+'<b>Kassieren:</b> Betrag nennen, Geld des Kunden sichtbar ablegen, Wechselgeld vorzählen, erst dann das Geld in die Kasse legen.'],
+q:[["Welche Frage ist eine offene Frage?","„Für welchen Anlass suchen Sie die Schuhe?“","„Möchten Sie die braunen Schuhe?“","„Nehmen Sie die schwarzen oder die braunen?“","„Gefallen Ihnen die Schuhe?“","Offene Fragen beginnen mit einem W-Wort und lassen sich nicht mit Ja oder Nein beantworten. So erfährst du viel über den Bedarf."],
+["Welche Frage ist eine Alternativfrage?","„Möchten Sie die Jacke lieber in Blau oder in Grün?“","„Wie gefällt Ihnen die Jacke?“","„Suchen Sie eine Jacke?“","„Was darf es sein?“","Die Alternativfrage bietet zwei positive Möglichkeiten und hilft beim Abschluss."],
+["Welche Aussage ist im Sie-Stil mit Kundennutzen formuliert?","„Die Sohle ist rutschfest, damit stehen Sie auch auf nassen Fliesen sicher.“","„Die Sohle ist aus Gummi.“","„Wir verkaufen diese Schuhe sehr oft.“","„Ich finde die Schuhe super.“","Ein Merkmal allein überzeugt kaum. Erst der Nutzen für genau diesen Kunden macht daraus ein Verkaufsargument."],
+["Wie läuft die Sandwich-Methode bei der Preisnennung?","Nutzen nennen, Preis nennen, weiteren Nutzen nennen","Preis nennen, Rabatt nennen, Preis nennen","Den Preis erst an der Kasse nennen","Den Preis mit „leider“ einleiten","Der Preis wird zwischen zwei Nutzenargumente gelegt, damit er im Verhältnis zur Leistung erscheint."],
+["Eine Kundin sagt: „Das ist mir zu teuer.“ Welche Reaktion entspricht der Ja-aber-Methode?","„Ich verstehe, dass Sie auf den Preis achten. Dafür hält das Material deutlich länger.“","„Nein, das ist gar nicht teuer.“","„Dann müssen Sie eben woanders kaufen.“","„Billiger geht es nicht.“","Erst Verständnis zeigen (Ja), dann mit einem Nutzen gegenargumentieren (aber). Nie dem Kunden direkt widersprechen."],
+["„Der Kinderwagen ist aber schwer.“ Antwort: „Gerade das Gewicht sorgt für einen sicheren Stand.“ Welche Methode ist das?","Bumerang-Methode","Rückfragemethode","Vorwegnahme-Methode","Sandwich-Methode","Der Einwand wird umgedreht und zum Verkaufsargument gemacht."],
+["Wann bietest du ein Zusatzangebot an?","Nach der Kaufentscheidung für die Hauptware","Direkt bei der Begrüßung","Vor der Bedarfsermittlung","Nur, wenn der Kunde danach fragt","Vorher würde es den Kunden ablenken. Passende Ergänzungen (Pflegemittel zu Lederschuhen) steigern Umsatz und Kundenzufriedenheit."],
+["In welcher Regalzone verkauft sich Ware am besten?","Sichtzone (Augenhöhe)","Bückzone","Reckzone","Ganz oben auf dem Regal","Was in Augenhöhe liegt, wird zuerst gesehen. Dort stehen oft Artikel mit hohem Ertrag."],
+["Welches Verhalten ist ein Kaufsignal?","Der Kunde fragt nach Pflegehinweisen und Lieferzeit.","Der Kunde schaut auf die Uhr.","Der Kunde vergleicht laut mit der Konkurrenz.","Der Kunde legt die Ware zurück ins Regal.","Wer schon an Pflege und Lieferung denkt, hat innerlich entschieden. Jetzt zum Abschluss führen."],
+["Ein Kunde möchte einen fehlerfreien Pullover umtauschen, weil er ihm nicht mehr gefällt. Was gilt im Ladengeschäft?","Kein Rechtsanspruch, ein Umtausch ist Kulanz des Händlers.","Er hat 14 Tage Widerrufsrecht.","Er hat 2 Jahre Gewährleistung.","Der Händler muss das Geld zurückzahlen.","Gewährleistung gilt nur bei Mängeln, das Widerrufsrecht nur im Fernabsatz. Viele Händler tauschen trotzdem aus Kulanz um."],
+["Was unterscheidet Gewährleistung und Garantie?","Gewährleistung ist gesetzlich und richtet sich gegen den Verkäufer, Garantie ist freiwillig.","Beide sind dasselbe.","Garantie ist gesetzlich vorgeschrieben.","Gewährleistung gibt nur der Hersteller.","Die Garantie ist ein zusätzliches Versprechen, meist des Herstellers. Die gesetzliche Gewährleistung bleibt davon unberührt."],
+["Bei einem Toaster zeigt sich 8 Monate nach dem Kauf ein Defekt. Was gilt beim Verbrauchsgüterkauf?","Es wird vermutet, dass der Mangel schon bei Übergabe vorlag. Der Händler müsste das Gegenteil beweisen.","Die Kundin muss beweisen, dass der Mangel schon beim Kauf bestand.","Die Gewährleistung ist abgelaufen.","Nur der Hersteller ist zuständig.","Die Beweislastumkehr gilt seit 2022 für ein Jahr ab Übergabe."],
+["Was ist beim Kassieren richtig?","Den Geldschein des Kunden bis nach der Rückgabe des Wechselgeldes sichtbar ablegen","Den Schein sofort in die Kasse legen","Das Wechselgeld ohne Vorzählen hinlegen","Den Betrag nicht nennen, er steht auf dem Display","So lassen sich Streitfälle wie „Ich hatte Ihnen doch 50 € gegeben“ vermeiden."],
+["Wie berätst du einen unentschlossenen Kunden?","Wenige passende Artikel vorlegen und Entscheidungshilfe geben","Möglichst viele Artikel zeigen","Ihn allein lassen, bis er sich entschieden hat","Sofort den teuersten Artikel empfehlen","Zu viel Auswahl verunsichert. Eine klare Empfehlung mit Begründung hilft."],
+["Was ist Quengelware?","Kleinartikel im Kassenbereich, die zu Impulskäufen anregen","Ware mit Mängeln","Ware, die Kunden oft reklamieren","Saisonware im Ausverkauf","Süßigkeiten und Kleinigkeiten an der Kasse sind in Griffhöhe von Kindern platziert."],
+["Ein Kunde reklamiert verärgert ein defektes Gerät. Wie gehst du vor?","Zuhören, Verständnis zeigen, Sachverhalt klären, Lösung anbieten","Sofort auf die Gewährleistungsbedingungen verweisen","Den Kunden an den Hersteller verweisen","Diskutieren, wer schuld ist","Eine gut gelöste Reklamation macht aus einem verärgerten Kunden oft einen Stammkunden."]]},
+{id:'mk',n:'Turm der Werbung',f:'Das Irrlicht der Irreführung',c:'#c49bff',i:'horn',sub:'Marketing-Mix, AIDA, Werbeplanung, UWG, Preisangaben, Verkaufsförderung',
+lore:['<b>Marketing-Mix (4 P):</b> Produkt- und Sortimentspolitik, Preispolitik, Kommunikationspolitik (Werbung, Verkaufsförderung, Public Relations), Distributionspolitik (Vertriebswege, Lieferservice, Onlineshop).',
+'<b>AIDA:</b> Attention (Aufmerksamkeit), Interest (Interesse), Desire (Kaufwunsch), Action (Kauf).',
+'<b>Werbegrundsätze:</b> Wahrheit, Klarheit, Wirksamkeit, Wirtschaftlichkeit, soziale Verantwortung.',
+'<b>Werbeplan:</b> Werbeziel, Zielgruppe, Botschaft, Werbemittel (Flyer, Anzeige, Spot), Werbeträger (Zeitung, Plakatwand, Social Media), Werbegebiet, Werbezeit, Werbeetat.',
+'<b>UWG:</b> verboten sind irreführende Werbung, Lockvogelangebote ohne angemessenen Vorrat, aggressive Werbung und unzumutbare Belästigung (Werbeanrufe oder E-Mails ohne Einwilligung). Vergleichende Werbung ist erlaubt, wenn sie sachlich, nachprüfbar und nicht herabsetzend ist.',
+'<b>Preisangabenverordnung:</b> Gesamtpreis inklusive Umsatzsteuer, Grundpreis je 1 kg oder 1 Liter. Bei Preisermäßigungen ist der niedrigste Preis der letzten 30 Tage anzugeben.',
+'<b>Verkaufsförderung:</b> Verkostung, Displays, Gewinnspiele, Kundenkarte. <b>Public Relations:</b> Pflege des Ansehens des ganzen Unternehmens (Tag der offenen Tür, Pressearbeit).',
+'<b>Preisstrategien:</b> Hochpreis, Niedrigpreis, Abschöpfung (Skimming), Marktdurchdringung (Penetration), psychologische Preise wie 9,99 €.'],
+q:[["Wofür steht das „A“ am Ende von AIDA?","Action, der Kunde soll kaufen","Attention, Aufmerksamkeit","Angebot","Aktion im Sinne von Sonderangebot","Erst Aufmerksamkeit wecken, dann Interesse, dann Kaufwunsch, am Ende die Kaufhandlung."],
+["Welches ist ein Werbeträger?","Die Tageszeitung","Die Anzeige","Der Werbespot","Das Plakatmotiv","Werbemittel ist die Botschaft in einer Form (Anzeige), Werbeträger ist das Medium, das sie zum Kunden bringt (Zeitung)."],
+["Ein Händler wirbt mit einem Fernseher zum Sonderpreis, hat aber ab Öffnung nur ein Gerät vorrätig. Wie ist das zu bewerten?","Unlauter nach UWG, weil die Ware nicht in angemessener Menge vorrätig ist","Erlaubt, weil der Preis stimmt","Erlaubt, wenn „solange der Vorrat reicht“ draufsteht, egal wie viel vorrätig ist","Nur bei Lebensmitteln verboten","Lockvogelangebote ohne angemessenen Vorrat sind irreführend. Als Faustregel gilt ein Vorrat für etwa zwei Tage."],
+["Wann ist vergleichende Werbung erlaubt?","Wenn sie sachlich, objektiv nachprüfbar und nicht herabsetzend ist","Nie","Immer, es herrscht Meinungsfreiheit","Nur mit Zustimmung des Konkurrenten","Erlaubt ist zum Beispiel ein nachprüfbarer Preisvergleich gleicher Produkte."],
+["Was ist der Grundpreis nach der Preisangabenverordnung?","Der Preis je Mengeneinheit, z. B. je 1 kg oder 1 Liter","Der Preis ohne Umsatzsteuer","Der Einkaufspreis","Der niedrigste Preis des Jahres","So kann der Kunde unterschiedlich große Packungen vergleichen."],
+["Ein Händler wirbt mit „Statt 49,99 € jetzt 29,99 €“. Welcher Vergleichspreis muss angegeben werden?","Der niedrigste Gesamtpreis der letzten 30 Tage vor der Ermäßigung","Die unverbindliche Preisempfehlung des Herstellers","Der Einkaufspreis","Ein beliebiger früherer Preis","Das regelt § 11 der Preisangabenverordnung und soll Mondpreise verhindern."],
+["Ein Händler schickt Werbe-E-Mails an Kunden, die nicht eingewilligt haben. Wie ist das zu bewerten?","Unzumutbare Belästigung, grundsätzlich verboten","Erlaubt, wenn die E-Mail kurz ist","Erlaubt, wenn ein Gutschein enthalten ist","Nur nachts verboten","Für E-Mail-Werbung braucht es grundsätzlich eine ausdrückliche Einwilligung. Auch der Datenschutz spielt hier mit."],
+["Ein Geschäft veranstaltet einen Tag der offenen Tür, um sein Ansehen in der Stadt zu stärken. Das ist …","Public Relations (Öffentlichkeitsarbeit)","Verkaufsförderung","Produktwerbung","Distributionspolitik","PR wirbt nicht für einzelne Produkte, sondern für das Unternehmen als Ganzes."],
+["Im Supermarkt gibt es eine Käseverkostung. Zu welchem Bereich gehört das?","Verkaufsförderung","Public Relations","Preispolitik","Sortimentspolitik","Verkaufsförderung wirkt direkt am Ort des Verkaufs und soll schnell den Absatz steigern."],
+["Was ist ein psychologischer Preis?","4,99 € statt 5,00 €","Ein Preis mit Mengenrabatt","Ein Preis inklusive Umsatzsteuer","Ein Preis, der vom Lieferer vorgegeben ist","Der Preis wirkt durch die Zahl vor dem Komma günstiger, als er ist."],
+["Was bedeutet Abschöpfungsstrategie (Skimming)?","Ein hoher Einführungspreis, der später schrittweise gesenkt wird","Ein niedriger Einführungspreis, der später steigt","Der Preis wird nie geändert","Jeder Kunde zahlt einen anderen Preis","Typisch bei technischen Neuheiten: Erst kaufen die zahlungsbereiten Fans, später wird der Preis für die breite Masse gesenkt."],
+["Werbekosten 2.000 €, dadurch Mehrumsatz 10.000 €, davon 30 % Rohgewinn. Wie hoch ist der wirtschaftliche Werbeerfolg?","1.000 €","8.000 €","3.000 €","−2.000 €","Mehrumsatz × 30 % = 3.000 € Rohgewinn. Abzüglich 2.000 € Werbekosten bleiben 1.000 €."],
+["Ein Händler führt einen Lieferservice ein. Zu welchem Bereich des Marketing-Mix gehört das?","Distributionspolitik","Preispolitik","Kommunikationspolitik","Sortimentspolitik","Distribution regelt, wie die Ware zum Kunden kommt: Filialen, Onlineshop, Lieferdienst, Click & Collect."]]},
+{id:'ab',n:'Akademie der Lehrlinge',f:'Der Fristenrabe',c:'#5fe0a0',i:'book',sub:'Ausbildungsvertrag, BBiG, Jugendarbeitsschutz, Arbeitsvertrag, Kündigung',
+lore:['<b>Berufsausbildungsvertrag:</b> vor Beginn schriftlich niederlegen und bei der IHK eintragen. Inhalt u. a. Ziel, Beginn und Dauer, Probezeit, Vergütung, Urlaub, Arbeitszeit, Kündigung.',
+'<b>Probezeit:</b> mindestens 1, höchstens 4 Monate. Kündigung jederzeit ohne Frist und ohne Grund, aber schriftlich.',
+'<b>Nach der Probezeit:</b> der Betrieb nur fristlos aus wichtigem Grund. Der Azubi zusätzlich mit 4 Wochen Frist, wenn er die Ausbildung aufgibt oder den Beruf wechselt.',
+'<b>Pflichten Azubi:</b> Lernpflicht, Berufsschulpflicht, Ausbildungsnachweis führen, Weisungen befolgen, Schweigepflicht. <b>Pflichten Betrieb:</b> ausbilden, freistellen, Ausbildungsmittel kostenlos, Vergütung, Zeugnis, nur Aufgaben mit Ausbildungsbezug.',
+'<b>Ende:</b> mit Ablauf der Ausbildungszeit oder vorher mit Bekanntgabe des bestandenen Prüfungsergebnisses. Bei Nichtbestehen Verlängerung auf Verlangen bis zur Wiederholungsprüfung, höchstens 1 Jahr.',
+'<b>Jugendarbeitsschutz (unter 18):</b> höchstens 8 Std. täglich, 40 Std. wöchentlich, 5-Tage-Woche. Pausen: 30 Min. bei mehr als 4,5 bis 6 Std., 60 Min. bei mehr als 6 Std. 12 Std. Freizeit, Beschäftigung grundsätzlich nur von 6 bis 20 Uhr.',
+'<b>Urlaub Jugendliche:</b> mindestens 30 Werktage (noch nicht 16 zu Beginn des Kalenderjahres), 27 (noch nicht 17), 25 (noch nicht 18). Ein Berufsschultag mit mehr als 5 Unterrichtsstunden einmal pro Woche zählt als 8 Std.',
+'<b>Arbeitsvertrag:</b> gesetzliche Kündigungsfrist 4 Wochen zum 15. oder zum Monatsende, nur schriftlich mit Unterschrift. Kündigungsschutzgesetz ab 6 Monaten Betriebszugehörigkeit und mehr als 10 Beschäftigten. Klagefrist 3 Wochen.'],
+q:[["Wie lange darf die Probezeit in der Ausbildung dauern?","Mindestens 1 und höchstens 4 Monate","Genau 6 Monate","Höchstens 3 Monate","Mindestens 3 und höchstens 6 Monate","So steht es in § 20 BBiG. In der Probezeit können beide Seiten jederzeit ohne Frist kündigen."],
+["Ein 17-jähriger Azubi arbeitet 7 Stunden. Wie lang müssen seine Pausen insgesamt sein?","60 Minuten","30 Minuten","45 Minuten","15 Minuten","Bei Jugendlichen gilt: mehr als 6 Stunden Arbeit bedeuten 60 Minuten Ruhepause."],
+["Eine Auszubildende ist am 1. Januar 16 Jahre alt. Wie viel Urlaub steht ihr in diesem Jahr mindestens zu?","27 Werktage","30 Werktage","25 Werktage","24 Werktage","Sie ist noch nicht 17. Werktage zählen von Montag bis Samstag."],
+["Ein Azubi möchte nach der Probezeit den Beruf wechseln. Wie kann er kündigen?","Schriftlich mit 4 Wochen Frist und Angabe des Grundes","Mündlich ohne Frist","Gar nicht, er muss die Ausbildung beenden","Nur mit Zustimmung der IHK","Diese besondere Kündigungsmöglichkeit hat nur der Auszubildende, nicht der Betrieb."],
+["Ein Azubi besteht die Abschlussprüfung zwei Monate vor Vertragsende. Wann endet das Ausbildungsverhältnis?","Mit Bekanntgabe des Prüfungsergebnisses","Am ursprünglich vereinbarten Vertragsende","Am Ende des Monats","Nach der Zeugnisausgabe der Berufsschule","Arbeitet er danach weiter, gilt ein unbefristetes Arbeitsverhältnis als begründet."],
+["Ein 16-jähriger Azubi hat morgens 6 Unterrichtsstunden Berufsschule. Darf er danach im Betrieb arbeiten?","Nein, einmal pro Woche ist er danach freizustellen.","Ja, bis 20 Uhr","Ja, aber nur 2 Stunden","Ja, wenn er zustimmt","Ein Berufsschultag mit mehr als 5 Unterrichtsstunden à 45 Minuten wird einmal pro Woche mit 8 Stunden angerechnet."],
+["Wer zahlt die Ausbildungsmittel, die für die betriebliche Ausbildung nötig sind?","Der Ausbildungsbetrieb","Der Auszubildende","Die Berufsschule","Die IHK","Ausbildungsmittel wie Werkzeuge oder Fachliteratur für den Betrieb müssen kostenlos gestellt werden."],
+["Wie lautet die gesetzliche Kündigungsfrist für Arbeitnehmer?","4 Wochen zum 15. oder zum Ende eines Kalendermonats","2 Wochen zum Monatsende","3 Monate zum Quartalsende","1 Monat zum Jahresende","Für den Arbeitgeber verlängert sich die Frist mit der Dauer der Betriebszugehörigkeit."],
+["Wie viel Zeit hat ein Arbeitnehmer, um Kündigungsschutzklage zu erheben?","3 Wochen nach Zugang der Kündigung","2 Wochen","1 Monat","6 Monate","Verpasst er die Frist, gilt die Kündigung als wirksam."],
+["Was enthält ein qualifiziertes Arbeitszeugnis zusätzlich zum einfachen?","Eine Beurteilung von Leistung und Verhalten","Das Gehalt","Krankheitstage","Die private Adresse des Chefs","Das einfache Zeugnis nennt nur Art und Dauer der Tätigkeit."],
+["Ein Arbeitgeber kündigt per WhatsApp-Nachricht. Ist die Kündigung wirksam?","Nein, eine Kündigung braucht die Schriftform mit eigenhändiger Unterschrift.","Ja, wenn die Nachricht gelesen wurde","Ja, wenn ein Foto des Briefs dabei ist","Ja, in der Probezeit immer","E-Mail, SMS oder Messenger reichen nicht (§ 623 BGB)."],
+["In welcher Zeit dürfen Jugendliche grundsätzlich beschäftigt werden?","Zwischen 6 und 20 Uhr","Zwischen 5 und 22 Uhr","Rund um die Uhr","Zwischen 8 und 18 Uhr","Für bestimmte Branchen und für über 16-Jährige gibt es Ausnahmen. Die Grundregel ist 6 bis 20 Uhr."],
+["Wie viele Urlaubstage stehen einem Erwachsenen bei einer 5-Tage-Woche gesetzlich mindestens zu?","20 Arbeitstage","24 Arbeitstage","30 Arbeitstage","25 Arbeitstage","Das Bundesurlaubsgesetz nennt 24 Werktage bei einer 6-Tage-Woche. Umgerechnet auf 5 Tage sind das 20. Tarifverträge sehen oft mehr vor."]]},
+{id:'sv',n:'Halle der Sozialversicherung',f:'Die fünfköpfige Hydra',c:'#6fd3ff',i:'shield',sub:'Sozialversicherung, Lohnabrechnung, Tarifvertrag, Betriebsrat, JAV',
+lore:['<b>Fünf Zweige:</b> Kranken-, Pflege-, Renten-, Arbeitslosen- und Unfallversicherung. Träger: Krankenkassen, Pflegekassen, Deutsche Rentenversicherung, Bundesagentur für Arbeit, Berufsgenossenschaften.',
+'<b>Beiträge:</b> grundsätzlich je zur Hälfte von Arbeitgeber und Arbeitnehmer. Den Zuschlag für Kinderlose in der Pflegeversicherung trägt der Arbeitnehmer allein. Die <b>Unfallversicherung</b> zahlt der Arbeitgeber allein.',
+'<b>Unfallversicherung</b> deckt Arbeitsunfälle, Wegeunfälle auf dem direkten Weg und Berufskrankheiten.',
+'<b>Lohnabrechnung:</b> Brutto − Lohnsteuer − Solidaritätszuschlag (nur hohe Einkommen) − Kirchensteuer − Sozialversicherungsanteile = Netto. Steuerklassen: I ledig, II alleinerziehend, III/V verheiratet mit unterschiedlichem Einkommen, IV verheiratet ähnlich, VI Zweitjob.',
+'<b>Tarifvertrag</b> zwischen Gewerkschaft (ver.di) und Arbeitgeberverband des Handels. Manteltarifvertrag (Arbeitszeit, Urlaub, Kündigung) und Lohn- und Gehaltstarifvertrag. Tarifautonomie, Friedenspflicht, Günstigkeitsprinzip.',
+'<b>Arbeitskampf:</b> Streik (Gewerkschaft, nach Urabstimmung) und Aussperrung (Arbeitgeber).',
+'<b>Betriebsrat:</b> ab 5 ständigen wahlberechtigten Arbeitnehmern, Amtszeit 4 Jahre. Mitbestimmung z. B. bei Arbeitszeitlage, Urlaubsplan, Betriebsordnung. Vor jeder Kündigung muss er angehört werden.',
+'<b>JAV:</b> ab 5 Beschäftigten unter 18 oder Azubis unter 25, Amtszeit 2 Jahre. <b>Betriebsvereinbarung:</b> Vertrag zwischen Betriebsrat und Arbeitgeber.'],
+q:[["Wer zahlt die Beiträge zur gesetzlichen Unfallversicherung?","Der Arbeitgeber allein","Arbeitgeber und Arbeitnehmer je zur Hälfte","Der Arbeitnehmer allein","Der Staat","Dafür ist der Arbeitgeber bei Arbeitsunfällen von der Haftung weitgehend freigestellt."],
+["Wer ist Träger der gesetzlichen Unfallversicherung?","Die Berufsgenossenschaft","Die Krankenkasse","Die Bundesagentur für Arbeit","Die Deutsche Rentenversicherung","Für den Einzelhandel ist die Berufsgenossenschaft Handel und Warenlogistik zuständig."],
+["Ein Azubi verletzt sich auf dem direkten Weg zur Arbeit mit dem Fahrrad. Welche Versicherung ist zuständig?","Die gesetzliche Unfallversicherung","Seine private Haftpflichtversicherung","Die Arbeitslosenversicherung","Keine, Wegeunfälle sind nicht versichert","Wegeunfälle auf dem direkten Weg sind versichert. Ein privater Umweg zum Einkaufen unterbricht den Schutz."],
+["Welche Steuerklasse haben Alleinerziehende?","II","I","III","V","Steuerklasse II enthält einen Entlastungsbetrag für Alleinerziehende."],
+["Wer schließt im Einzelhandel die Tarifverträge ab?","Die Gewerkschaft ver.di und der Arbeitgeberverband des Handels","Der Betriebsrat und der Chef","Die IHK und die Berufsschule","Der Staat","Das Recht, Tarifverträge ohne Einmischung des Staates auszuhandeln, heißt Tarifautonomie."],
+["Was bedeutet Friedenspflicht?","Während der Laufzeit eines Tarifvertrags darf über die geregelten Inhalte nicht gestreikt werden.","Am Arbeitsplatz darf nicht gestritten werden.","Streiks sind generell verboten.","Der Betriebsrat darf nicht kritisieren.","Erst nach Ablauf oder Kündigung des Tarifvertrags sind Arbeitskämpfe wieder erlaubt."],
+["Ab wie vielen Arbeitnehmern kann ein Betriebsrat gewählt werden?","Ab 5 ständigen wahlberechtigten Arbeitnehmern","Ab 10","Ab 20","Ab 50","Davon müssen 3 wählbar sein, also mindestens 6 Monate im Betrieb."],
+["Ein Arbeitgeber kündigt, ohne den Betriebsrat anzuhören. Folge?","Die Kündigung ist unwirksam.","Die Kündigung ist wirksam, nur ein Bußgeld droht.","Der Betriebsrat muss nachträglich zustimmen.","Nichts, die Anhörung ist freiwillig.","§ 102 BetrVG: Eine ohne Anhörung ausgesprochene Kündigung ist unwirksam."],
+["Wobei hat der Betriebsrat ein echtes Mitbestimmungsrecht?","Bei Beginn und Ende der täglichen Arbeitszeit und beim Urlaubsplan","Bei der Höhe des Unternehmensgewinns","Bei der Auswahl der Lieferanten","Bei der Sortimentsgestaltung","In sozialen Angelegenheiten darf der Arbeitgeber nur mit Zustimmung des Betriebsrats entscheiden."],
+["Wer wählt die Jugend- und Auszubildendenvertretung (JAV)?","Beschäftigte unter 18 und Auszubildende unter 25","Alle Mitarbeitenden","Nur die Auszubildenden über 18","Der Betriebsrat","Die JAV vertritt die besonderen Interessen junger Beschäftigter gegenüber dem Betriebsrat."],
+["Was besagt das Günstigkeitsprinzip?","Vom Tarifvertrag darf nur zugunsten des Arbeitnehmers abgewichen werden.","Der günstigste Lieferer bekommt den Auftrag.","Der Arbeitgeber darf den Lohn senken, wenn es günstiger ist.","Arbeitnehmer müssen die günstigste Krankenkasse wählen.","Ein Arbeitsvertrag darf also mehr Urlaub oder mehr Geld vorsehen, aber nicht weniger als der Tarifvertrag."],
+["Wie wird die gesetzliche Rente hauptsächlich finanziert?","Im Umlageverfahren: Die heutigen Beitragszahler finanzieren die heutigen Renten (Generationenvertrag).","Jeder spart nur für sich selbst an.","Ausschließlich aus Steuern","Durch die Arbeitgeber allein","Weil immer weniger Junge für immer mehr Rentner zahlen, wird private Vorsorge wichtiger."]]},
+{id:'ut',n:'Zitadelle der Unternehmen',f:'Der Handelsregister-Lich',c:'#e8c79a',i:'castle',sub:'Kaufmann, Handelsregister, Firma, Rechtsformen, Vollmachten, Kooperation',
+lore:['<b>Kaufmann nach HGB:</b> Istkaufmann (Gewerbe braucht kaufmännisch eingerichteten Geschäftsbetrieb), Kannkaufmann (Kleingewerbe mit freiwilliger Eintragung), Formkaufmann (GmbH, AG kraft Rechtsform).',
+'<b>Handelsregister</b> beim Amtsgericht: Abteilung A für Einzelkaufleute und Personengesellschaften (e. K., OHG, KG), Abteilung B für Kapitalgesellschaften (GmbH, AG). Es ist öffentlich.',
+'<b>Firma</b> = Name, unter dem der Kaufmann Geschäfte betreibt, mit Rechtsformzusatz. Grundsätze: Firmenwahrheit und -klarheit, Ausschließlichkeit, Beständigkeit, Öffentlichkeit.',
+'<b>Rechtsformen:</b> e. K. haftet unbeschränkt. OHG: alle Gesellschafter unbeschränkt, unmittelbar, gesamtschuldnerisch. KG: Komplementär unbeschränkt, Kommanditist nur mit Einlage. GmbH: 25.000 € Stammkapital, UG ab 1 €. AG: 50.000 € Grundkapital, Vorstand, Aufsichtsrat, Hauptversammlung.',
+'<b>Prokura</b> (Zusatz „ppa.“): nur Kaufleute, ausdrücklich, ins Handelsregister. Erlaubt fast alles außer Grundstücke verkaufen oder belasten (ohne Sonderbefugnis), Bilanz und Steuererklärung unterschreiben, Insolvenz beantragen, Prokura erteilen.',
+'<b>Handlungsvollmacht</b> („i. V.“): allgemeine (alle gewöhnlichen Geschäfte), Art- (bestimmte Art, z. B. Kassierer, Einkäufer), Einzelvollmacht (ein Geschäft).',
+'<b>Zusammenarbeit:</b> Kooperation, die Partner bleiben selbstständig (Einkaufsgenossenschaft, Franchising, freiwillige Kette). Konzentration: Konzern, Fusion. Preisabsprachen (Kartelle) sind grundsätzlich verboten.'],
+q:[["Wie hoch ist das gesetzliche Mindeststammkapital einer GmbH?","25.000 €","1 €","50.000 €","12.500 €","Bei der Gründung muss mindestens die Hälfte eingezahlt sein. Die UG (haftungsbeschränkt) kann schon mit 1 € gegründet werden."],
+["Wie haftet ein Kommanditist einer KG?","Nur bis zur Höhe seiner Einlage","Unbeschränkt mit seinem Privatvermögen","Gar nicht","Gemeinsam mit dem Komplementär unbeschränkt","Der Komplementär haftet dagegen unbeschränkt und führt die Geschäfte."],
+["Ein Gläubiger einer OHG möchte sein Geld. An wen kann er sich wenden?","An jeden Gesellschafter, auch mit dessen Privatvermögen","Nur an die Gesellschaft","Nur an den ältesten Gesellschafter","Nur an das Amtsgericht","OHG-Gesellschafter haften unbeschränkt, unmittelbar und gesamtschuldnerisch."],
+["Was darf eine Prokuristin ohne besondere Befugnis NICHT?","Ein Betriebsgrundstück verkaufen","Ware einkaufen","Mitarbeitende einstellen","Einen Kredit aufnehmen","Für Grundstücksverkauf und -belastung braucht sie eine gesonderte Befugnis."],
+["Mit welchem Zusatz unterschreibt ein Prokurist?","ppa.","i. V.","i. A.","gez.","„ppa.“ steht für per procura. Handlungsbevollmächtigte zeichnen mit „i. V.“."],
+["Eine Kassiererin darf alle Geschäfte rund um das Kassieren erledigen. Welche Vollmacht hat sie?","Artvollmacht","Prokura","Allgemeine Handlungsvollmacht","Einzelvollmacht","Die Artvollmacht gilt für eine bestimmte Art von wiederkehrenden Geschäften."],
+["In welcher Abteilung des Handelsregisters steht eine GmbH?","Abteilung B","Abteilung A","Im Gewerbeverzeichnis","Gar nicht","Abteilung B ist für Kapitalgesellschaften wie GmbH und AG."],
+["Was ist Franchising?","Ein selbstständiger Unternehmer nutzt gegen Gebühr Namen und Konzept eines Franchisegebers.","Zwei Unternehmen verschmelzen zu einem.","Ein Unternehmen kauft ein anderes auf.","Mehrere Händler sprechen Preise ab.","Der Franchisenehmer trägt sein eigenes Risiko, profitiert aber von Marke, Know-how und Werbung."],
+["Was besagt der Grundsatz der Firmenausschließlichkeit?","Jede Firma muss sich von anderen am gleichen Ort deutlich unterscheiden.","Ein Kaufmann darf nur eine Firma haben.","Die Firma darf nie geändert werden.","Die Firma muss den Namen des Inhabers enthalten.","Das verhindert Verwechslungen im Geschäftsverkehr."],
+["Welche Organe hat eine Aktiengesellschaft?","Vorstand, Aufsichtsrat, Hauptversammlung","Geschäftsführer und Gesellschafterversammlung","Komplementär und Kommanditist","Betriebsrat und JAV","Der Vorstand leitet, der Aufsichtsrat kontrolliert, die Hauptversammlung der Aktionäre beschließt Grundsätzliches."],
+["Wer ist ein Kannkaufmann?","Ein Kleingewerbetreibender, der sich freiwillig ins Handelsregister eintragen lässt","Jede GmbH","Ein Angestellter mit Prokura","Ein Freiberufler wie eine Ärztin","Mit der Eintragung gilt dann das HGB für ihn."],
+["Drei Elektronikhändler einer Stadt vereinbaren gemeinsame Mindestpreise. Wie ist das zu bewerten?","Verbotenes Kartell, das Bundeskartellamt kann Bußgelder verhängen","Erlaubte Kooperation","Erlaubt, wenn sie kleine Händler sind","Ein normales Franchisesystem","Preisabsprachen schalten den Wettbewerb aus und schaden den Verbrauchern."]]},
+{id:'wo',n:'Reich der Wirtschaftsordnung',f:'Der Marktmagier',c:'#f4a259',i:'globe',sub:'Bedürfnisse, Güter, ökonomisches Prinzip, Markt und Preis, Wirtschaftspolitik',
+lore:['<b>Bedürfnisse:</b> Existenz-, Kultur- und Luxusbedürfnisse. <b>Bedarf</b> = Bedürfnis mit Kaufkraft. <b>Nachfrage</b> = Bedarf, der am Markt wirksam wird.',
+'<b>Güter:</b> freie und wirtschaftliche Güter, Sachgüter, Dienstleistungen, Rechte. Komplementärgüter ergänzen sich (Drucker und Patrone), Substitutionsgüter ersetzen sich (Butter und Margarine).',
+'<b>Ökonomisches Prinzip:</b> Maximalprinzip, mit gegebenen Mitteln den größten Erfolg. Minimalprinzip, ein festes Ziel mit möglichst wenig Mitteln.',
+'<b>Markt:</b> Angebot und Nachfrage bilden den Gleichgewichtspreis. Marktformen: Polypol (viele Anbieter), Oligopol (wenige), Monopol (einer).',
+'<b>Soziale Marktwirtschaft:</b> freier Wettbewerb plus sozialer Ausgleich und Ordnung durch den Staat (Sozialversicherung, Kartellrecht, Verbraucherschutz).',
+'<b>Magisches Viereck:</b> stabiles Preisniveau, hoher Beschäftigungsstand, außenwirtschaftliches Gleichgewicht, stetiges und angemessenes Wachstum. Erweitert: gerechte Einkommensverteilung, Umweltschutz.',
+'<b>Inflation</b> = anhaltender Anstieg des Preisniveaus, die Kaufkraft sinkt. Die EZB strebt etwa 2 % an. <b>Nachhaltigkeit:</b> ökologisch, ökonomisch, sozial.'],
+q:[["Welches Beispiel entspricht dem Maximalprinzip?","Mit einem Werbebudget von 500 € möglichst viele Kunden erreichen","Ein festes Umsatzziel mit möglichst wenig Personal erreichen","Möglichst viel Geld ausgeben","Ohne Mittel ein Ziel erreichen","Die Mittel stehen fest, der Erfolg soll maximal sein. Beim Minimalprinzip steht das Ziel fest."],
+["Welche Güter sind Komplementärgüter?","Drucker und Tintenpatronen","Butter und Margarine","Bus und Bahn","Tee und Kaffee","Komplementärgüter werden zusammen genutzt. Wer einen Drucker verkauft, sollte die Patronen gleich mit anbieten."],
+["Die Nachfrage nach Grillkohle steigt stark, das Angebot bleibt gleich. Was passiert mit dem Preis?","Er steigt.","Er sinkt.","Er bleibt gleich.","Er wird vom Staat festgesetzt.","Mehr Nachfrage bei gleichem Angebot macht das Gut knapper. Der Gleichgewichtspreis steigt."],
+["Welche Marktform liegt vor, wenn es nur einen Anbieter und viele Nachfrager gibt?","Monopol","Oligopol","Polypol","Kartell","Ein Monopolist kann den Preis weitgehend selbst bestimmen, deshalb überwacht der Staat solche Märkte."],
+["Welches Ziel gehört NICHT zum magischen Viereck?","Möglichst hohe Unternehmensgewinne","Stabiles Preisniveau","Hoher Beschäftigungsstand","Außenwirtschaftliches Gleichgewicht","Das vierte Ziel ist ein stetiges, angemessenes Wirtschaftswachstum. „Magisch“, weil sich nie alle Ziele gleichzeitig erreichen lassen."],
+["Was ist eine Folge von Inflation?","Die Kaufkraft des Geldes sinkt.","Die Kaufkraft steigt.","Die Preise sinken dauerhaft.","Sparguthaben werden automatisch mehr wert.","Für 100 € bekommt man weniger Waren als vorher."],
+["Was ist Bedarf?","Ein Bedürfnis, das mit Kaufkraft ausgestattet ist","Jeder Wunsch eines Menschen","Die tatsächlich gekaufte Menge","Das Angebot eines Händlers","Erst wenn der Bedarf am Markt auftritt, spricht man von Nachfrage."],
+["Was kennzeichnet die soziale Marktwirtschaft?","Freier Wettbewerb, den der Staat ordnet und sozial ausgleicht","Der Staat plant alle Preise und Mengen.","Der Staat greift nie ein.","Nur staatliche Unternehmen dürfen handeln.","Beispiele für Eingriffe sind Kartellverbot, Mindestlohn, Sozialversicherung und Verbraucherschutz."],
+["Welches ist ein Luxusbedürfnis?","Ein Sportwagen","Brot","Eine Wohnung","Ein Theaterbesuch","Existenzbedürfnisse sichern das Überleben, Kulturbedürfnisse die Teilhabe, Luxusbedürfnisse gehen darüber hinaus. Die Grenzen verschieben sich mit dem Wohlstand."],
+["Welche drei Säulen hat die Nachhaltigkeit?","Ökologisch, ökonomisch, sozial","Einkauf, Lager, Verkauf","Preis, Produkt, Platz","Regional, national, global","Ein nachhaltiger Händler achtet auf Umwelt, wirtschaftlichen Erfolg und faire Bedingungen für Menschen."],
+["Welche Güter sind Substitutionsgüter?","Butter und Margarine","Auto und Benzin","Handy und Ladekabel","Schuhe und Schnürsenkel","Steigt der Preis für Butter, kaufen manche Kunden mehr Margarine."]]},
+{id:'rw',n:'Schatzkammer der Zahlen',f:'Der Bilanzbasilisk',c:'#ffe066',i:'key',sub:'Inventar, Bilanz, GuV, Kennzahlen, Zahlungsarten, Finanzierung',
+lore:['<b>Inventur</b> (Tätigkeit) → <b>Inventar</b> (ausführliches Verzeichnis von Vermögen, Schulden und Reinvermögen) → <b>Bilanz</b> (Kurzfassung in Kontenform).',
+'<b>Aktiva</b> = Mittelverwendung: Anlagevermögen (Gebäude, Ladeneinrichtung, Fuhrpark) und Umlaufvermögen (Waren, Forderungen, Bank, Kasse). <b>Passiva</b> = Mittelherkunft: Eigenkapital und Fremdkapital.',
+'<b>Eigenkapital</b> = Vermögen − Schulden. Die Summe der Aktiva ist immer gleich der Summe der Passiva.',
+'<b>GuV:</b> Erträge − Aufwendungen = Gewinn oder Verlust. Wareneinsatz = Anfangsbestand + Einkäufe − Endbestand. Rohgewinn = Umsatzerlöse − Wareneinsatz.',
+'<b>Kennzahlen:</b> Durchschnittsbon = Umsatz : Anzahl Kunden. Flächenproduktivität = Umsatz : Verkaufsfläche in m². Umsatzrentabilität = Gewinn : Umsatz × 100. Eigenkapitalrentabilität = Gewinn : Eigenkapital × 100.',
+'<b>Zahlungsarten:</b> bar, halbbar, bargeldlos. Girocard mit PIN = Zahlungsgarantie der Bank, Lastschrift mit Unterschrift = keine Garantie. Kreditkarte: Gebühren für den Händler.',
+'<b>Finanzierung:</b> Kontokorrentkredit (flexibel, teuer), Darlehen (feste Summe, Laufzeit), Lieferantenkredit (teuer, wenn Skonto verfällt), Leasing (mieten statt kaufen). Sicherheiten: Bürgschaft, Sicherungsübereignung, Grundschuld.'],
+q:[["Worin unterscheiden sich Inventar und Bilanz?","Das Inventar ist ausführlich und in Staffelform, die Bilanz ist eine Kurzfassung in Kontenform.","Beide sind identisch.","Die Bilanz enthält nur Schulden.","Das Inventar wird nur alle 10 Jahre erstellt.","Das Inventar listet jeden Posten mit Menge und Wert, die Bilanz fasst zu Gruppen zusammen."],
+["Welcher Posten steht auf der Aktivseite der Bilanz?","Forderungen aus Lieferungen und Leistungen","Eigenkapital","Darlehen bei der Bank","Verbindlichkeiten gegenüber Lieferern","Forderungen sind Vermögen: Kunden schulden uns Geld. Die anderen drei stehen auf der Passivseite."],
+["Was gehört zum Anlagevermögen eines Einzelhändlers?","Die Ladeneinrichtung","Die Ware im Lager","Das Geld in der Kasse","Forderungen an Kunden","Anlagevermögen bleibt langfristig im Unternehmen und dient dem Betrieb."],
+["Vermögen 500.000 €, Schulden 320.000 €. Wie hoch ist das Eigenkapital?","180.000 €","820.000 €","320.000 €","500.000 €","Eigenkapital = Vermögen − Schulden."],
+["Anfangsbestand Ware 40.000 €, Einkäufe 200.000 €, Endbestand 30.000 €. Wie hoch ist der Wareneinsatz?","210.000 €","230.000 €","200.000 €","270.000 €","40.000 + 200.000 − 30.000 = 210.000 €. Der Wareneinsatz zeigt, wie viel Ware zu Einstandspreisen verkauft wurde."],
+["Umsatz 350.000 €, Wareneinsatz 210.000 €. Wie hoch ist der Rohgewinn?","140.000 €","560.000 €","210.000 €","350.000 €","Vom Rohgewinn müssen noch die Handlungskosten (Personal, Miete …) bezahlt werden, dann bleibt der Reingewinn."],
+["Tagesumsatz 24.000 €, 800 Kassenbons. Wie hoch ist der Durchschnittsbon?","30 €","300 €","3 €","24 €","24.000 : 800 = 30 €. Mit Zusatzangeboten lässt sich der Durchschnittsbon steigern."],
+["Was misst die Flächenproduktivität?","Den Umsatz je m² Verkaufsfläche","Die Zahl der Kunden pro Tag","Den Gewinn je Mitarbeiter","Die Größe des Lagers","So lassen sich Filialen oder Abteilungen unterschiedlicher Größe vergleichen."],
+["Welche Kartenzahlung gibt dem Händler eine Zahlungsgarantie der Bank?","Girocard mit PIN-Eingabe","Lastschrift mit Unterschrift (ELV)","Zahlung per Rechnung","Ein Scheck","Beim elektronischen Lastschriftverfahren kann die Zahlung platzen, zum Beispiel wenn das Konto nicht gedeckt ist."],
+["Wofür eignet sich ein Kontokorrentkredit?","Für kurzfristigen, schwankenden Geldbedarf, z. B. Skonto ausnutzen","Für den Kauf eines Gebäudes","Für eine Investition über 20 Jahre","Gar nicht, er ist verboten","Er ist flexibel, aber teurer als ein Darlehen. Für langfristige Investitionen ist ein Darlehen besser."],
+["Ein Händler übereignet seinen Lieferwagen zur Sicherheit an die Bank, fährt ihn aber weiter. Wie heißt das?","Sicherungsübereignung","Bürgschaft","Eigentumsvorbehalt","Leasing","Der Händler bleibt Besitzer, die Bank wird Eigentümerin, bis der Kredit zurückgezahlt ist."],
+["Gewinn 30.000 €, Umsatz 600.000 €. Wie hoch ist die Umsatzrentabilität?","5 %","20 %","0,5 %","50 %","30.000 : 600.000 × 100 = 5 %. Von jedem Euro Umsatz bleiben 5 Cent Gewinn."],
+["Ein Kunde zahlt bar 119 € (100 € netto + 19 € USt). Wie lautet der Buchungssatz?","Kasse an Umsatzerlöse und Umsatzsteuer","Umsatzerlöse an Kasse","Kasse an Vorsteuer","Wareneingang an Kasse","Die Kasse nimmt zu (Soll), Umsatzerlöse und die Schuld gegenüber dem Finanzamt (Umsatzsteuer) stehen im Haben."]]}
+];
+const G=[
+["ABC-Analyse","Einteilung der Artikel nach ihrem Wertanteil: A wenige Artikel mit hohem Wert, C viele Artikel mit geringem Wert.","besch"],["Anfrage","Unverbindliche Bitte an einen Lieferer um ein Angebot oder Informationen.","besch"],["Angebotsvergleich","Gegenüberstellung mehrerer Angebote nach Bezugspreis (quantitativ) und Qualität, Lieferzeit, Service (qualitativ).","besch"],["Bedarfsermittlung (Einkauf)","Planung, welche Waren in welcher Menge und wann beschafft werden müssen.","besch"],["Bestellpunktverfahren","Bestellung wird ausgelöst, wenn der Meldebestand erreicht ist.","besch"],["Bestellrhythmusverfahren","Bestellung in festen Zeitabständen, die Menge richtet sich nach dem Bedarf.","besch"],["Optimale Bestellmenge","Menge, bei der Bestell- und Lagerhaltungskosten zusammen am geringsten sind.","besch"],["Sortiment","Gesamtheit aller Waren und Dienstleistungen, die ein Händler anbietet.","besch"],["Sortimentsbreite","Anzahl der verschiedenen Warengruppen im Sortiment.","besch"],["Sortimentstiefe","Auswahl an Artikeln innerhalb einer Warengruppe (Marken, Größen, Farben).","besch"],["Just-in-time","Beschaffung genau zum Bedarfszeitpunkt, um Lagerbestände klein zu halten.","besch"],["Handelsmarke","Eigenmarke eines Händlers, die nur bei ihm erhältlich ist.","besch"],["Limitrechnung","Festlegung des Geldbetrags, der in einem Zeitraum für den Einkauf ausgegeben werden darf.","besch"],["Bezugsquelle","Lieferer, bei dem eine Ware eingekauft werden kann.","besch"],
+["Antrag","Erste Willenserklärung zum Abschluss eines Vertrags, z. B. ein Angebot oder eine Bestellung.","kv"],["Annahme","Zweite, zustimmende Willenserklärung, mit der der Vertrag zustande kommt.","kv"],["Willenserklärung","Äußerung, mit der jemand bewusst eine rechtliche Wirkung herbeiführen will.","kv"],["Angebot","Verbindliche Willenserklärung eines Verkäufers an eine bestimmte Person, Ware zu festgelegten Bedingungen zu liefern.","kv"],["Freizeichnungsklausel","Zusatz wie „freibleibend“ oder „solange Vorrat reicht“, der die Bindung an ein Angebot einschränkt.","kv"],["Aufforderung zur Abgabe eines Angebots","Schaufenster, Katalog, Prospekt oder Webshop: noch kein Angebot, der Kunde macht den Antrag.","kv"],["Geschäftsfähigkeit","Fähigkeit, Rechtsgeschäfte wirksam abzuschließen: unter 7 keine, 7–17 beschränkt, ab 18 voll.","kv"],["Taschengeldparagraf","§ 110 BGB: Verträge Minderjähriger sind wirksam, wenn sie mit eigenem Taschengeld vollständig bezahlt werden.","kv"],["Besitz","Tatsächliche Herrschaft über eine Sache: Wer sie hat, ist Besitzer.","kv"],["Eigentum","Rechtliche Herrschaft über eine Sache: Wem sie gehört, ist Eigentümer.","kv"],["Eigentumsvorbehalt","Vereinbarung, dass die Ware bis zur vollständigen Bezahlung Eigentum des Verkäufers bleibt.","kv"],["Erfüllungsort","Ort, an dem der Schuldner seine Leistung erbringen muss; ohne Vereinbarung sein Wohn- oder Geschäftssitz.","kv"],["Gerichtsstand","Ort des zuständigen Gerichts bei Streitigkeiten aus dem Vertrag.","kv"],["Gefahrübergang","Zeitpunkt, ab dem der Käufer das Risiko für Verlust oder Beschädigung der Ware trägt.","kv"],["AGB","Allgemeine Geschäftsbedingungen: vorformulierte Vertragsbedingungen für viele Verträge.","kv"],["Widerrufsrecht","Recht von Verbrauchern, Fernabsatzverträge innerhalb von 14 Tagen ohne Grund zu widerrufen.","kv"],["Verbrauchsgüterkauf","Kauf einer beweglichen Sache durch einen Verbraucher von einem Unternehmer, mit besonderem Schutz.","kv"],["Handelskauf","Kauf, bei dem mindestens ein Vertragspartner Kaufmann ist; zweiseitig, wenn beide Kaufleute sind.","kv"],["Ab Werk","Lieferbedingung: Der Käufer trägt alle Versandkosten ab dem Lager des Verkäufers.","kv"],["Frei Haus","Lieferbedingung: Der Verkäufer trägt alle Versandkosten bis zum Käufer.","kv"],
+["Lieferschein","Begleitpapier, das die gelieferte Ware nach Art und Menge aufführt.","we"],["Frachtbrief","Begleitpapier des Frachtführers für den Transport der Ware.","we"],["Tatbestandsaufnahme","Schriftliche Bestätigung eines Transportschadens durch den Fahrer.","we"],["Mängelrüge","Mitteilung an den Verkäufer, dass die Ware mangelhaft ist.","we"],["Rügepflicht","§ 377 HGB: Beim zweiseitigen Handelskauf muss die Ware unverzüglich geprüft und ein Mangel unverzüglich gerügt werden.","we"],["Unverzüglich","Ohne schuldhaftes Zögern.","we"],["Offener Mangel","Mangel, der bei ordnungsgemäßer Prüfung sofort erkennbar ist.","we"],["Versteckter Mangel","Mangel, der trotz Prüfung zunächst nicht erkennbar ist und erst später auftritt.","we"],["Arglistig verschwiegener Mangel","Mangel, den der Verkäufer kannte und bewusst verschwiegen hat; Verjährung 3 Jahre ab Kenntnis.","we"],["Sachmangel","Die Ware hat nicht die vereinbarte oder übliche Beschaffenheit, Menge oder Art.","we"],["Rechtsmangel","Ein Dritter hat Rechte an der Ware, z. B. weil sie gestohlen wurde.","we"],["Nacherfüllung","Vorrangiges Recht des Käufers: Nachbesserung (Reparatur) oder Ersatzlieferung.","we"],["Rücktritt","Rückabwicklung des Vertrags: Ware zurück, Geld zurück.","we"],["Minderung","Herabsetzung des Kaufpreises bei mangelhafter Ware.","we"],["Schadensersatz","Ausgleich eines Schadens, setzt Verschulden des Vertragspartners voraus.","we"],["Gewährleistung","Gesetzliche Mängelhaftung des Verkäufers, in der Regel 2 Jahre ab Übergabe.","we"],["Garantie","Freiwilliges, zusätzliches Versprechen, meist des Herstellers.","we"],["Beweislastumkehr","Beim Verbrauchsgüterkauf wird im ersten Jahr vermutet, dass ein Mangel schon bei Übergabe bestand.","we"],
+["Lieferungsverzug","Der Lieferer liefert schuldhaft nicht rechtzeitig, obwohl die Lieferung fällig ist.","ls"],["Fixkauf","Kauf mit genau bestimmtem Liefertermin, mit dem das Geschäft steht und fällt.","ls"],["Nachfrist","Angemessene zusätzliche Frist, die der Gläubiger dem säumigen Schuldner setzt.","ls"],["Deckungskauf","Ersatzkauf bei einem anderen Lieferer, wenn der ursprüngliche nicht liefert.","ls"],["Konventionalstrafe","Vertraglich vereinbarte Strafe bei Vertragsverletzung, ohne Schadensnachweis.","ls"],["Annahmeverzug","Der Käufer nimmt ordnungsgemäß angebotene Ware nicht an.","ls"],["Selbsthilfeverkauf","Öffentliche Versteigerung der Ware durch den Verkäufer bei Annahmeverzug, nach Androhung.","ls"],["Notverkauf","Selbsthilfeverkauf verderblicher Ware ohne vorherige Androhung.","ls"],["Zahlungsverzug","Der Schuldner zahlt eine fällige Forderung nicht rechtzeitig.","ls"],["Verzugszinsen","Zinsen bei Zahlungsverzug: 5 (Verbraucher) bzw. 9 Prozentpunkte (Unternehmen) über dem Basiszinssatz.","ls"],["Basiszinssatz","Von der Bundesbank halbjährlich veröffentlichter Referenzzinssatz.","ls"],["Kaufmännisches Mahnverfahren","Außergerichtliche Mahnungen (Erinnerung, Mahnungen) vor dem Gang zum Gericht.","ls"],["Mahnbescheid","Gerichtliche Zahlungsaufforderung im gerichtlichen Mahnverfahren.","ls"],["Widerspruch","Einwand gegen den Mahnbescheid binnen 2 Wochen, führt zum streitigen Verfahren.","ls"],["Vollstreckungsbescheid","Vollstreckbarer Titel, wenn der Schuldner auf den Mahnbescheid nicht reagiert.","ls"],["Zwangsvollstreckung","Durchsetzung einer Forderung mit staatlicher Hilfe, z. B. Pfändung durch den Gerichtsvollzieher.","ls"],["Verjährung","Nach Ablauf der Frist kann der Schuldner die Leistung verweigern; regelmäßig 3 Jahre ab Jahresende.","ls"],["Hemmung der Verjährung","Die Verjährung ruht für eine Zeit, z. B. während eines Mahnverfahrens.","ls"],["Neubeginn der Verjährung","Die Frist beginnt von vorn, z. B. nach Anerkenntnis durch Teilzahlung.","ls"],
+["Mindestbestand","Eiserne Reserve, die nur im Notfall angegriffen wird.","lag"],["Meldebestand","Bestand, bei dem bestellt wird: Tagesabsatz × Lieferzeit + Mindestbestand.","lag"],["Höchstbestand","Größte Menge, die gelagert werden kann oder soll.","lag"],["Fifo","First in, first out: Ältere Ware wird zuerst verkauft.","lag"],["Chaotische Lagerhaltung","Ware bekommt einen beliebigen freien Platz, den die EDV speichert.","lag"],["Durchschnittlicher Lagerbestand","(Anfangsbestand + Endbestand) : 2 oder (Jahresanfangsbestand + 12 Monatsendbestände) : 13.","lag"],["Umschlagshäufigkeit","Wie oft der Lagerbestand im Jahr verkauft wird: Wareneinsatz : Ø Lagerbestand.","lag"],["Durchschnittliche Lagerdauer","360 : Umschlagshäufigkeit; Tage, die Ware im Schnitt lagert.","lag"],["Lagerzinssatz","Jahreszinssatz × Ø Lagerdauer : 360; Zinskosten des im Lager gebundenen Kapitals.","lag"],["Inventur","Körperliche Bestandsaufnahme aller Vermögensteile und Schulden durch Zählen, Messen, Wiegen.","lag"],["Stichtagsinventur","Inventur zeitnah zum Bilanzstichtag (etwa 10 Tage davor oder danach).","lag"],["Permanente Inventur","Laufende Fortschreibung der Bestände; körperliche Aufnahme über das Jahr verteilt.","lag"],["Verlegte Inventur","Inventur 3 Monate vor bis 2 Monate nach dem Stichtag mit Wertfortschreibung.","lag"],["Stichprobeninventur","Inventur mit anerkannten statistischen Verfahren anhand von Stichproben.","lag"],["Inventurdifferenz","Abweichung zwischen Soll-Bestand laut System und gezähltem Ist-Bestand.","lag"],["Warenwirtschaftssystem","EDV-System, das Wareneingang, Bestände, Verkäufe und Bestellungen erfasst und steuert.","lag"],["GTIN (EAN)","Weltweit eindeutige Artikelnummer, als Strichcode auf der Ware.","lag"],["MHD","Mindesthaltbarkeitsdatum: Bis dahin behält ein Lebensmittel bei richtiger Lagerung seine Eigenschaften.","lag"],
+["Listeneinkaufspreis","Preis laut Preisliste oder Angebot des Lieferers vor Abzügen.","kal"],["Rabatt","Preisnachlass, z. B. Mengen-, Treue- oder Wiederverkäuferrabatt.","kal"],["Skonto","Preisnachlass für Zahlung innerhalb einer kurzen Frist.","kal"],["Zieleinkaufspreis","Listeneinkaufspreis minus Rabatt.","kal"],["Bareinkaufspreis","Zieleinkaufspreis minus Skonto.","kal"],["Bezugskosten","Kosten für Fracht, Verpackung, Versicherung und Zoll beim Einkauf.","kal"],["Bezugspreis","Einstandspreis: Bareinkaufspreis plus Bezugskosten.","kal"],["Handlungskosten","Kosten des Geschäftsbetriebs wie Personal, Miete, Energie, Werbung.","kal"],["Selbstkosten","Bezugspreis plus Handlungskosten.","kal"],["Nettoverkaufspreis","Selbstkosten plus Gewinn, ohne Umsatzsteuer.","kal"],["Bruttoverkaufspreis","Nettoverkaufspreis plus Umsatzsteuer; Preis, den der Kunde zahlt.","kal"],["Umsatzsteuer","Steuer auf Umsätze: 19 % regulär, 7 % ermäßigt; zahlt am Ende der Verbraucher.","kal"],["Vorsteuer","Umsatzsteuer, die ein Unternehmen beim Einkauf zahlt und vom Finanzamt zurückfordern kann.","kal"],["Kalkulationszuschlag","(Nettoverkaufspreis − Bezugspreis) : Bezugspreis × 100.","kal"],["Kalkulationsfaktor","Nettoverkaufspreis : Bezugspreis; Zahl, mit der man den Bezugspreis multipliziert.","kal"],["Handelsspanne","(Nettoverkaufspreis − Bezugspreis) : Nettoverkaufspreis × 100.","kal"],["Mischkalkulation","Ausgleich niedriger Aufschläge einiger Artikel durch höhere Aufschläge anderer.","kal"],["Rückwärtskalkulation","Vom vorgegebenen Verkaufspreis zurück zum höchstens zahlbaren Einkaufspreis.","kal"],["Differenzkalkulation","Einkaufs- und Verkaufspreis stehen fest, berechnet wird der verbleibende Gewinn.","kal"],
+["Offene Frage","W-Frage, die nicht mit Ja oder Nein beantwortet werden kann.","vk"],["Geschlossene Frage","Frage, die mit Ja oder Nein beantwortet wird.","vk"],["Alternativfrage","Frage mit zwei Wahlmöglichkeiten, die zur Entscheidung führt.","vk"],["Sie-Stil","Formulierung aus Sicht des Kunden, die seinen Nutzen betont.","vk"],["Sandwich-Methode","Preis zwischen zwei Nutzenargumenten nennen.","vk"],["Ja-aber-Methode","Einwand zuerst anerkennen, dann mit einem Argument entkräften.","vk"],["Bumerang-Methode","Der Einwand des Kunden wird in ein Verkaufsargument umgedreht.","vk"],["Rückfragemethode","Auf einen Einwand mit einer Frage reagieren, um den wahren Grund zu erfahren.","vk"],["Zusatzangebot","Ergänzende Ware nach der Kaufentscheidung, z. B. Pflegemittel zu Schuhen.","vk"],["Kaufsignal","Verhalten, das zeigt, dass sich der Kunde innerlich entschieden hat.","vk"],["Sichtzone","Regalzone in Augenhöhe, die am stärksten beachtet wird.","vk"],["Quengelware","Kleinartikel im Kassenbereich, die zu Impulskäufen verleiten.","vk"],["Impulskauf","Ungeplanter Kauf aus spontanem Antrieb.","vk"],["Kulanz","Freiwilliges Entgegenkommen des Händlers ohne rechtliche Pflicht.","vk"],["Vorwahl","Verkaufsform, bei der Kunden selbst auswählen und bei Bedarf beraten werden.","vk"],["Selbstbedienung","Verkaufsform ohne Beratung, Kunden bedienen sich selbst.","vk"],["Kaufmotiv","Beweggrund für einen Kauf, z. B. Sicherheit, Prestige, Sparsamkeit, Gesundheit.","vk"],["Verkaufsgespräch","Beratung in Phasen von der Begrüßung bis zur Verabschiedung.","vk"],
+["Marketing-Mix","Kombination aus Produkt-, Preis-, Kommunikations- und Distributionspolitik.","mk"],["AIDA","Werbewirkungsmodell: Attention, Interest, Desire, Action.","mk"],["Werbemittel","Form der Werbebotschaft, z. B. Anzeige, Flyer, Spot, Plakat.","mk"],["Werbeträger","Medium, das das Werbemittel verbreitet, z. B. Zeitung, Radio, Social Media.","mk"],["Werbeetat","Geldbetrag, der für Werbung zur Verfügung steht.","mk"],["UWG","Gesetz gegen den unlauteren Wettbewerb: verbietet irreführende, aggressive und belästigende Werbung.","mk"],["Lockvogelangebot","Beworbenes Sonderangebot, das nicht in angemessener Menge vorrätig ist; unlauter.","mk"],["Vergleichende Werbung","Werbung mit Bezug auf Mitbewerber; erlaubt, wenn sachlich und nachprüfbar.","mk"],["Preisangabenverordnung","Regelt, wie Preise angegeben werden: Gesamtpreis inkl. USt und Grundpreis.","mk"],["Grundpreis","Preis je Mengeneinheit, z. B. je 1 kg oder 1 Liter.","mk"],["Verkaufsförderung","Maßnahmen am Ort des Verkaufs, z. B. Verkostung, Display, Gewinnspiel.","mk"],["Public Relations","Öffentlichkeitsarbeit für das Ansehen des ganzen Unternehmens.","mk"],["Corporate Identity","Einheitliches Erscheinungsbild und Auftreten eines Unternehmens.","mk"],["Skimming","Abschöpfungsstrategie: hoher Einführungspreis, der später sinkt.","mk"],["Penetrationsstrategie","Niedriger Einführungspreis, um schnell Marktanteile zu gewinnen.","mk"],["Zielgruppe","Kundengruppe, die mit einer Maßnahme gezielt angesprochen wird.","mk"],
+["BBiG","Berufsbildungsgesetz: regelt die Berufsausbildung, Rechte und Pflichten.","ab"],["Probezeit","Erster Abschnitt der Ausbildung (1–4 Monate), Kündigung jederzeit ohne Frist.","ab"],["Ausbildungsnachweis","Berichtsheft, in dem der Azubi seine Tätigkeiten dokumentiert; Zulassungsvoraussetzung zur Prüfung.","ab"],["JArbSchG","Jugendarbeitsschutzgesetz: schützt Beschäftigte unter 18 Jahren.","ab"],["Berufsschultag","Tag mit mehr als 5 Unterrichtsstunden, einmal pro Woche mit 8 Stunden angerechnet.","ab"],["Kündigungsfrist","Zeit zwischen Zugang der Kündigung und Ende des Arbeitsverhältnisses.","ab"],["Kündigungsschutzgesetz","Schützt vor sozial ungerechtfertigten Kündigungen ab 6 Monaten und mehr als 10 Beschäftigten.","ab"],["Abmahnung","Schriftliche Rüge eines Fehlverhaltens mit Androhung der Kündigung im Wiederholungsfall.","ab"],["Arbeitszeugnis","Einfaches (Art, Dauer) oder qualifiziertes Zeugnis (auch Leistung und Verhalten).","ab"],["Fristlose Kündigung","Außerordentliche Kündigung aus wichtigem Grund, ohne Kündigungsfrist.","ab"],["Mutterschutz","Schutzfrist 6 Wochen vor und 8 Wochen nach der Geburt, besonderer Kündigungsschutz.","ab"],["Elternzeit","Unbezahlte Freistellung bis zu 3 Jahre je Kind mit Kündigungsschutz.","ab"],
+["Sozialversicherung","Gesetzliche Pflichtversicherung: Kranken-, Pflege-, Renten-, Arbeitslosen- und Unfallversicherung.","sv"],["Berufsgenossenschaft","Träger der gesetzlichen Unfallversicherung.","sv"],["Wegeunfall","Unfall auf dem direkten Weg zur oder von der Arbeit; unfallversichert.","sv"],["Lohnsteuerklasse","Einstufung, die die Höhe des Lohnsteuerabzugs bestimmt (I bis VI).","sv"],["Bruttolohn","Lohn vor Abzug von Steuern und Sozialversicherungsbeiträgen.","sv"],["Nettolohn","Ausgezahlter Lohn nach allen Abzügen.","sv"],["Tarifvertrag","Vertrag zwischen Gewerkschaft und Arbeitgeberverband über Arbeitsbedingungen und Löhne.","sv"],["Manteltarifvertrag","Tarifvertrag über allgemeine Arbeitsbedingungen wie Arbeitszeit, Urlaub, Kündigung.","sv"],["Tarifautonomie","Recht der Tarifparteien, Tarifverträge ohne staatliche Einmischung abzuschließen.","sv"],["Friedenspflicht","Verbot von Arbeitskämpfen während der Laufzeit eines Tarifvertrags.","sv"],["Streik","Gemeinsame Arbeitsniederlegung zur Durchsetzung von Forderungen, organisiert von der Gewerkschaft.","sv"],["Aussperrung","Arbeitgeber schließen Arbeitnehmer von der Arbeit und Bezahlung aus.","sv"],["Betriebsrat","Gewählte Vertretung der Arbeitnehmer im Betrieb ab 5 Beschäftigten.","sv"],["JAV","Jugend- und Auszubildendenvertretung für Beschäftigte unter 18 und Azubis unter 25.","sv"],["Betriebsvereinbarung","Vertrag zwischen Arbeitgeber und Betriebsrat, z. B. über Arbeitszeiten.","sv"],["Günstigkeitsprinzip","Abweichungen vom Tarifvertrag sind nur zugunsten der Arbeitnehmer erlaubt.","sv"],["Generationenvertrag","Die erwerbstätige Generation finanziert über Beiträge die Renten der älteren.","sv"],
+["Kaufmann","Wer ein Handelsgewerbe betreibt; Ist-, Kann- oder Formkaufmann nach HGB.","ut"],["Handelsregister","Öffentliches Verzeichnis beim Amtsgericht: Abteilung A (e. K., OHG, KG), Abteilung B (GmbH, AG).","ut"],["Firma","Name des Kaufmanns, unter dem er seine Geschäfte betreibt.","ut"],["e. K.","Eingetragener Kaufmann: Einzelunternehmer, haftet unbeschränkt.","ut"],["OHG","Offene Handelsgesellschaft: alle Gesellschafter haften unbeschränkt, unmittelbar, gesamtschuldnerisch.","ut"],["KG","Kommanditgesellschaft aus mindestens einem Komplementär und einem Kommanditisten.","ut"],["Komplementär","Vollhafter der KG, führt die Geschäfte.","ut"],["Kommanditist","Teilhafter der KG, haftet nur mit seiner Einlage.","ut"],["GmbH","Gesellschaft mit beschränkter Haftung, mindestens 25.000 € Stammkapital.","ut"],["UG (haftungsbeschränkt)","Kleine Form der GmbH, Gründung ab 1 € Stammkapital.","ut"],["AG","Aktiengesellschaft mit mindestens 50.000 € Grundkapital, Organe: Vorstand, Aufsichtsrat, Hauptversammlung.","ut"],["Prokura","Umfassende Vollmacht eines Kaufmanns, im Handelsregister eingetragen, Zeichnung „ppa.“.","ut"],["Handlungsvollmacht","Vollmacht für gewöhnliche Geschäfte: allgemeine, Art- oder Einzelvollmacht.","ut"],["Franchising","Selbstständiger nutzt gegen Gebühr Marke und Konzept eines Franchisegebers.","ut"],["Einkaufsgenossenschaft","Zusammenschluss selbstständiger Händler zum gemeinsamen Einkauf.","ut"],["Kartell","Absprache zwischen Wettbewerbern, z. B. über Preise; grundsätzlich verboten.","ut"],["Insolvenz","Zahlungsunfähigkeit oder Überschuldung eines Unternehmens.","ut"],["Fusion","Verschmelzung von Unternehmen zu einem einzigen Unternehmen.","ut"],
+["Bedürfnis","Gefühl eines Mangels mit dem Wunsch, ihn zu beseitigen.","wo"],["Bedarf","Bedürfnis, das mit Kaufkraft ausgestattet ist.","wo"],["Nachfrage","Bedarf, der am Markt als Kaufwunsch auftritt.","wo"],["Ökonomisches Prinzip","Maximalprinzip (gegebene Mittel, größter Erfolg) oder Minimalprinzip (festes Ziel, geringster Aufwand).","wo"],["Komplementärgüter","Güter, die sich ergänzen, z. B. Drucker und Patrone.","wo"],["Substitutionsgüter","Güter, die sich gegenseitig ersetzen, z. B. Butter und Margarine.","wo"],["Gleichgewichtspreis","Preis, bei dem angebotene und nachgefragte Menge übereinstimmen.","wo"],["Polypol","Marktform mit vielen Anbietern und vielen Nachfragern.","wo"],["Oligopol","Marktform mit wenigen Anbietern.","wo"],["Monopol","Marktform mit nur einem Anbieter.","wo"],["Soziale Marktwirtschaft","Wirtschaftsordnung aus freiem Wettbewerb und sozialem Ausgleich durch den Staat.","wo"],["Magisches Viereck","Wirtschaftspolitische Ziele: Preisstabilität, Beschäftigung, außenwirtschaftliches Gleichgewicht, Wachstum.","wo"],["Inflation","Anhaltender Anstieg des allgemeinen Preisniveaus; die Kaufkraft sinkt.","wo"],["Nachhaltigkeit","Wirtschaften, das ökologische, ökonomische und soziale Ziele verbindet.","wo"],["Produktionsfaktoren","Arbeit, Boden und Kapital, ergänzt um Wissen.","wo"],
+["Inventar","Ausführliches Verzeichnis aller Vermögensteile und Schulden nach Art, Menge und Wert.","rw"],["Bilanz","Kurzgefasste Gegenüberstellung von Vermögen (Aktiva) und Kapital (Passiva).","rw"],["Aktiva","Linke Bilanzseite: Mittelverwendung, Anlage- und Umlaufvermögen.","rw"],["Passiva","Rechte Bilanzseite: Mittelherkunft, Eigen- und Fremdkapital.","rw"],["Anlagevermögen","Vermögen, das dem Betrieb langfristig dient, z. B. Gebäude, Ladeneinrichtung.","rw"],["Umlaufvermögen","Vermögen, das sich laufend verändert, z. B. Waren, Forderungen, Kasse.","rw"],["Eigenkapital","Vermögen minus Schulden; Kapital der Eigentümer.","rw"],["Fremdkapital","Schulden des Unternehmens, z. B. Darlehen, Verbindlichkeiten.","rw"],["Forderungen","Ansprüche auf Zahlung gegenüber Kunden.","rw"],["Verbindlichkeiten","Zahlungsverpflichtungen, z. B. gegenüber Lieferern.","rw"],["GuV","Gewinn- und Verlustrechnung: Gegenüberstellung von Aufwendungen und Erträgen.","rw"],["Wareneinsatz","Anfangsbestand + Einkäufe − Endbestand; verkaufte Ware zu Bezugspreisen.","rw"],["Rohgewinn","Umsatzerlöse minus Wareneinsatz.","rw"],["Durchschnittsbon","Umsatz geteilt durch die Zahl der Kassenvorgänge.","rw"],["Flächenproduktivität","Umsatz je m² Verkaufsfläche.","rw"],["Umsatzrentabilität","Gewinn : Umsatz × 100.","rw"],["Eigenkapitalrentabilität","Gewinn : Eigenkapital × 100.","rw"],["Kontokorrentkredit","Kredit auf dem Geschäftskonto bis zu einer Grenze, flexibel, aber teuer.","rw"],["Darlehen","Kredit über eine feste Summe mit festgelegter Laufzeit und Tilgung.","rw"],["Lieferantenkredit","Zahlungsziel des Lieferers; teuer, wenn dafür Skonto verfällt.","rw"],["Leasing","Miete von Anlagegütern wie Fahrzeugen oder Kassensystemen.","rw"],["Sicherungsübereignung","Kreditsicherheit: Die Bank wird Eigentümerin, der Kreditnehmer bleibt Besitzer.","rw"],["Bürgschaft","Ein Dritter verpflichtet sich, für die Schuld eines anderen einzustehen.","rw"],["Girocard","Bankkarte für bargeldlose Zahlung; mit PIN Zahlungsgarantie für den Händler.","rw"]
+];
+const RM=Object.fromEntries(R.map(r=>[r.id,r]));
+const NQ=R.reduce((s,r)=>s+r.q.length,0);
+const KEY='gilde-einzelhandel-v1';
+const defOpt=()=>({snd:true,vib:true,rem:false,t:'18:30'});
+const fresh=()=>({xp:0,ans:0,ok:0,best:{},wrong:[],box:{},days:[],forge:0,exam:null,opt:defOpt()});
+let S=fresh();
+const APP=!!window.Android;
+const RANKS=[[0,'Lehrling der Gilde'],[150,'Knappe des Kontors'],[400,'Marktgeselle'],[800,'Hüter des Lagers'],[1400,'Kalkulationsmagier'],[2200,'Gildenmeister'],[3200,'Erzhändler']];
+const sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}hero();if(APP&&window.Android.sync){try{const t=dkey(new Date());window.Android.sync(streak(),S.days.includes(t)?t:'')}catch(e){}}}
+function streak(){const d=new Date();if(!S.days.includes(dkey(d)))d.setDate(d.getDate()-1);let n=0;while(S.days.includes(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function mark(){const k=dkey(new Date());if(!S.days.includes(k)){S.days.push(k);S.days=S.days.slice(-120)}}
+function rank(){let i=0;RANKS.forEach((r,k)=>{if(S.xp>=r[0])i=k});return{i,n:RANKS[i][1],lo:RANKS[i][0],hi:RANKS[i+1]?RANKS[i+1][0]:null}}
+function beaten(){return R.filter(r=>(S.best[r.id]||0)>=50).length}
+function hero(){const r=rank();$('#rk').innerHTML=esc(r.n)+'<small>Stufe '+(r.i+1)+' · '+S.xp+' EP'+(r.hi?' · noch '+(r.hi-S.xp)+' bis '+esc(RANKS[r.i+1][1]):' · höchster Rang')+'</small>';
+$('#xpb').style.width=(r.hi?Math.round((S.xp-r.lo)/(r.hi-r.lo)*100):100)+'%';$('#s1').textContent=S.ans;$('#s2').textContent=S.ans?Math.round(S.ok/S.ans*100)+' %':'–';$('#s3').textContent=streak();$('#s4').textContent=beaten()+'/'+R.length;
+$('#fbinfo').textContent=S.wrong.length?S.wrong.length+' Fragen warten im Fehlerbuch auf Revanche.':'Falsch beantwortete Fragen landen hier, bis du sie richtig löst.'}
+function stars(p){return p>=90?3:p>=70?2:p>=50?1:0}
+function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+IC[k]+'"/></svg>'}
+function foe(c,cls){return '<svg viewBox="0 0 200 190" class="foe '+(cls||'')+'" aria-hidden="true"><ellipse cx="100" cy="178" rx="64" ry="9" fill="#000" opacity=".35"/><path d="M58 62 L42 16 L88 50Z M142 62 L158 16 L112 50Z" fill="#ffe8bf"/><path d="M142 62 L158 16 L150 58Z" fill="#000" opacity=".15"/><path d="M40 142 q-22 -4 -26 -24 M160 142 q22 -4 26 -24" stroke="'+c+'" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M38 172 C26 104 56 44 100 44 C144 44 174 104 162 172 Z" fill="'+c+'"/><path d="M100 44 C144 44 174 104 162 172 L120 172 C142 120 134 72 100 44Z" fill="#000" opacity=".17"/><path d="M52 124 C52 86 70 60 96 52" stroke="#fff" stroke-opacity=".5" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="142" rx="38" ry="24" fill="#fff" opacity=".18"/><circle cx="78" cy="94" r="15" fill="#fff"/><circle cx="122" cy="94" r="15" fill="#fff"/><circle cx="82" cy="97" r="6.5" fill="#1a1024"/><circle cx="118" cy="97" r="6.5" fill="#1a1024"/><path d="M60 74 L92 82 M140 74 L108 82" stroke="#1a1024" stroke-width="6" stroke-linecap="round"/><path d="M74 122 Q100 144 126 122 Q100 130 74 122Z" fill="#1a1024"/><path d="M84 125 l5 9 l5 -7z M106 127 l5 7 l5 -9z" fill="#fff"/></svg>'}
+
+/* ---------- views ---------- */
+const TABS=['karte','grimoire','lernkarten','schmiede','pruefung','fehlerbuch','optionen'];
+let timer=null;
+function show(v){$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);const t=TABS.includes(v)?v:'karte';$$('.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===t?'page':'false'));
+if(v!=='quest'&&timer){clearInterval(timer);timer=null}
+if(v==='karte')drawMap();if(v==='grimoire')gl();if(v==='lernkarten')card();if(v==='schmiede'&&!FT)ftask(F[0].id);if(v==='fehlerbuch')fb();if(v==='pruefung')exInfo();if(v==='optionen')opts()}
+function route(){const h=location.hash.slice(1);show(TABS.includes(h)?h:'karte')}
+window.addEventListener('hashchange',route);
+function top(){const y=$('main').getBoundingClientRect().top+scrollY-50;if(scrollY>y)scrollTo(0,y)}
+
+/* ---------- map ---------- */
+function nextRealm(){return R.find(r=>(S.best[r.id]||0)<70)}
+function drawMap(){const box=$('#map');if(!box||box.offsetParent===null)return;const W=box.clientWidth;if(!W)return;
+const cols=W>=1000?5:W>=720?4:W>=480?3:2,rows=Math.ceil(R.length/cols),rh=W<480?178:170,t0=26,H=rows*rh+t0+70;box.style.height=H+'px';
+const cw=W/cols,P=R.map((r,i)=>{const row=Math.floor(i/cols);let c=i%cols;if(row%2)c=cols-1-c;return{x:(c+.5)*cw,y:t0+row*rh+33,row}});
+let d='M'+P[0].x+' '+P[0].y;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(a.row===b.row){d+=' Q'+((a.x+b.x)/2)+' '+(a.y+(i%2?16:-16))+' '+b.x+' '+b.y}else{const o=cw*.66*(a.x>W/2?1:-1);d+=' C'+(a.x+o)+' '+a.y+' '+(b.x+o)+' '+b.y+' '+b.x+' '+b.y}}
+let s=7,rnd=()=>(s=s*16807%2147483647)/2147483647,dec='';
+for(let i=0;i<Math.round(W*H/9000);i++)dec+='<circle cx="'+(rnd()*W).toFixed(1)+'" cy="'+(rnd()*(H-80)).toFixed(1)+'" r="'+(rnd()*1.6+.4).toFixed(1)+'" fill="#f6ecdf" opacity="'+(rnd()*.45+.15).toFixed(2)+'"/>';
+let m='';const n=Math.ceil(W/90)+1;for(let i=0;i<n;i++){const x=i*W/(n-1)+(rnd()-.5)*30,h=40+rnd()*50,w=60+rnd()*50;m+='<path d="M'+(x-w)+' '+H+' L'+x+' '+(H-h)+' L'+(x+w)+' '+H+'Z" fill="#2f1f43"/><path d="M'+x+' '+(H-h)+' L'+(x+w)+' '+H+' L'+(x+w*.3)+' '+H+'Z" fill="#000" opacity=".18"/><path d="M'+x+' '+(H-h)+' L'+(x-w*.22)+' '+(H-h*.72)+' L'+(x-w*.05)+' '+(H-h*.78)+' L'+(x+w*.2)+' '+(H-h*.7)+'Z" fill="#f6ecdf" opacity=".55"/>'}
+const nx=nextRealm(),lw=Math.min(cw-34,170);
+box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+dec+'<path d="'+d+'" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="9" stroke-linecap="round" transform="translate(0 4)"/><path d="'+d+'" fill="none" stroke="#ffc94a" stroke-width="4" stroke-dasharray="2 12" stroke-linecap="round"/>'+m+'</svg>'+
+R.map((r,i)=>{const p=P[i],b=S.best[r.id],st=b==null?'neu':'★★★'.slice(0,stars(b))+'☆☆☆'.slice(0,3-stars(b))+' '+b+' %';
+return '<button class="node'+(nx&&nx.id===r.id?' next':'')+'" data-r="'+r.id+'" style="left:'+(p.x-lw/2)+'px;top:'+(p.y-33)+'px;width:'+lw+'px;--c:'+r.c+'"><span class="emb'+(stars(b||0)===3?' gold':'')+'">'+icon(r.i)+'</span><span class="nm">'+esc(r.n)+'</span><span class="st">'+st+'</span></button>'}).join('');
+$('#mapsub').textContent=beaten()+' von '+R.length+' Reichen bezwungen · '+NQ+' Prüfungsfragen'+(nx?' · Nächste Quest: '+nx.n:' · Alle Reiche gemeistert!')}
+const ro=new ResizeObserver(()=>drawMap());ro.observe($('#map'));
+$('#map').addEventListener('click',e=>{const b=e.target.closest('.node');if(b)realm(b.dataset.r)});
+$('#oracle').addEventListener('click',()=>{const all=R.flatMap(r=>r.q.map((q,i)=>({rid:r.id,i})));startQ(sh(all).slice(0,10),{mode:'mix',title:'Tagesorakel',foe:'Das Orakel der Gilde',col:'#46d9c3'})});
+
+/* ---------- realm ---------- */
+function realm(id){const r=RM[id],b=S.best[id],tm=G.filter(g=>g[2]===id);
+$('#v-realm').innerHTML='<button class="back" id="rb">← Zur Karte</button><div class="rhead" style="--c:'+r.c+'"><div><h2>'+esc(r.n)+'</h2><p class="muted" style="margin-top:8px">'+esc(r.sub)+'</p><h3 style="margin-top:22px">Schriftrolle des Wissens</h3><ul class="lore">'+r.lore.map(l=>'<li>'+l+'</li>').join('')+'</ul></div>'+
+'<div class="guard panel">'+foe(r.c)+'<h3 style="margin-top:6px">'+esc(r.f)+'</h3><p class="muted small" style="margin:6px 0 14px">Wächter dieses Reichs · '+r.q.length+' Fragen'+(b!=null?' · Bestleistung '+b+' %':'')+'</p><button class="btn" id="rgo">Wächter herausfordern</button></div></div>'+
+'<h3 style="margin-top:30px">Begriffe aus diesem Reich</h3><div class="terms">'+tm.map(g=>'<div class="term"><b>'+esc(g[0])+'</b><span>'+esc(g[1])+'</span></div>').join('')+'</div>';
+$('#rb').onclick=()=>{show('karte')};$('#rgo').onclick=()=>startQ(r.q.map((q,i)=>({rid:id,i})),{mode:'realm',rid:id,title:r.n,foe:r.f,col:r.c});show('realm');top()}
+
+/* ---------- quest ---------- */
+let Q=null;
+function startQ(items,o){Q=Object.assign({items:sh(items).map(it=>({...it,ord:sh([0,1,2,3])})),pos:0,ok:0,pick:null,log:[],xp:0},o);
+if(o.mode==='exam'){Q.end=Date.now()+30*60000;timer=setInterval(tick,1000)}show('quest');renderQ();top()}
+function qd(it){return RM[it.rid].q[it.i]}
+function tick(){if(!Q||Q.mode!=='exam')return;const l=Math.max(0,Q.end-Date.now()),el=$('#tm');if(el)el.textContent=String(Math.floor(l/60000)).padStart(2,'0')+':'+String(Math.floor(l/1000)%60).padStart(2,'0');if(!l)finish()}
+function renderQ(hit){const it=Q.items[Q.pos],q=qd(it),N=Q.items.length,ex=Q.mode==='exam',hp=ex?1:(N-Q.ok)/N;
+$('#v-quest').innerHTML='<div class="qtop"><button class="back" id="qx">← Quest abbrechen</button><div class="muted small">'+esc(Q.title)+' · Frage '+(Q.pos+1)+' von '+N+'</div>'+(ex?'<div class="timer" id="tm" aria-label="Restzeit"></div>':'')+'</div>'+
+'<div class="qgrid"><div class="arena">'+foe(Q.col,hit?'hit':'')+'<div><b>'+esc(Q.foe)+'</b>'+(ex?'<p class="muted small">Antworten werden am Ende ausgewertet.</p>':'<div class="hp" role="img" aria-label="Lebenspunkte des Wächters"><i style="width:'+(hp*100)+'%"></i></div><p class="muted small" style="margin-top:6px">'+Q.ok+' Treffer · '+(Q.pos+(Q.pick!=null?1:0)-Q.ok)+' daneben</p>')+'</div></div>'+
+'<div class="qcard"><div class="qn">'+esc(RM[it.rid].n)+'</div><h3>'+esc(q[0])+'</h3><div class="ans">'+it.ord.map((o,k)=>'<button data-k="'+k+'"><span class="k">'+(k+1)+'</span><span>'+esc(q[1+o])+'</span></button>').join('')+'</div><div id="fbk"></div></div></div>';
+$('#qx').onclick=()=>{Q=null;show('karte');location.hash='karte'};
+$$('.ans button').forEach(b=>b.onclick=()=>answer(+b.dataset.k));tick()}
+function answer(k){if(!Q||Q.pick!=null)return;const it=Q.items[Q.pos],q=qd(it),right=it.ord[k]===0,id=it.rid+':'+it.i;Q.pick=k;Q.right=right;
+S.ans++;mark();if(right){S.ok++;Q.ok++;S.xp+=10;Q.xp+=10;S.wrong=S.wrong.filter(w=>w!==id)}else{S.xp+=2;Q.xp+=2;if(!S.wrong.includes(id))S.wrong.push(id)}
+Q.log.push({it,k,right});save();
+if(Q.mode==='exam'){next();return}
+right?SFX.ok():SFX.no();
+renderQ(right);const bs=$$('.ans button');bs.forEach((b,j)=>{b.disabled=true;if(it.ord[j]===0)b.classList.add('ok');else if(j===k)b.classList.add('no')});
+$('#fbk').innerHTML='<div class="oracle"><b>'+(right?'Treffer! +10 EP. ':'Daneben. Richtig ist: „'+esc(q[1])+'“. ')+'</b>'+esc(q[5])+'</div><div class="qnav"><span class="small" style="color:#6b4f86">Taste Enter für weiter</span><button class="btn" id="qn">'+(Q.pos+1<Q.items.length?'Nächste Frage':'Zum Ergebnis')+'</button></div>';$('#qn').onclick=next;$('#qn').focus()}
+function next(){if(!Q)return;Q.pos++;Q.pick=null;if(Q.pos>=Q.items.length)finish();else renderQ()}
+function grade(p){return p>=92?'1 sehr gut':p>=81?'2 gut':p>=67?'3 befriedigend':p>=50?'4 ausreichend':p>=30?'5 mangelhaft':'6 ungenügend'}
+function finish(){if(!Q)return;if(timer){clearInterval(timer);timer=null}const N=Q.items.length,p=Math.round(Q.ok/N*100),ex=Q.mode==='exam';let extra='';
+if(Q.mode==='realm'){const old=S.best[Q.rid];S.best[Q.rid]=Math.max(old||0,p);if(stars(p)===3&&(old==null||stars(old)<3)){S.xp+=30;Q.xp+=30;extra='Drei Sterne zum ersten Mal: +30 EP Bonus. '}}
+if(ex){const answered=Q.log.length;S.exam={p,d:dkey(new Date()),n:answered};if(p>=50){S.xp+=100;Q.xp+=100;extra='Bestanden: +100 EP. '}}
+save();const won=p>=50;won?SFX.win():SFX.lose();const wrong=Q.log.filter(l=>!l.right),skipped=ex?Q.items.slice(Q.log.length):[];
+$('#v-result').innerHTML='<div class="res"><div class="arena">'+foe(Q.col,won?'down':'')+'<h3>'+(won?esc(Q.foe)+' ist besiegt!':esc(Q.foe)+' hat diesmal gewonnen')+'</h3></div><div><div class="big">'+(ex?p+' Punkte':p+' %')+'</div><p style="margin-top:8px;font-size:19px">'+Q.ok+' von '+N+' richtig'+(ex?' · Note '+grade(p):Q.mode==='realm'?' · '+'★★★'.slice(0,stars(p))+'☆☆☆'.slice(0,3-stars(p)):'')+'</p><p class="muted" style="margin-top:6px">'+extra+'Insgesamt +'+Q.xp+' EP in dieser Quest.'+(skipped.length?' '+skipped.length+' Fragen blieben wegen der Zeit unbeantwortet.':'')+'</p>'+
+'<div class="row" style="margin-top:16px"><button class="btn" id="ra">Nochmal kämpfen</button>'+(Q.rid?'<button class="btn gh" id="rr">Schriftrolle lesen</button>':'')+'<button class="btn gh" id="rk2">Zur Karte</button></div>'+
+(wrong.length?'<h3 style="margin-top:26px">Das solltest du wiederholen</h3><div class="rev">'+wrong.map(l=>{const q=qd(l.it);return '<div><b>'+esc(q[0])+'</b><p class="w small" style="margin-top:4px">Deine Antwort: '+esc(q[1+l.it.ord[l.k]])+'</p><p class="c small">Richtig: '+esc(q[1])+'</p><p class="muted small" style="margin-top:4px">'+esc(q[5])+'</p></div>'}).join('')+'</div>':'<p class="muted" style="margin-top:22px">Fehlerfrei. Die Gilde ist stolz auf dich.</p>')+'</div></div>';
+const last=Q;$('#ra').onclick=()=>startQ(last.items.map(it=>({rid:it.rid,i:it.i})),last);if($('#rr'))$('#rr').onclick=()=>realm(last.rid);$('#rk2').onclick=()=>{show('karte');location.hash='karte'};Q=null;show('result');top()}
+document.addEventListener('keydown',e=>{if($('#v-quest').hidden||!Q||e.target.tagName==='INPUT')return;if(Q.pick==null&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(Q.pick!=null&&e.key==='Enter'&&document.activeElement.id!=='qn'){e.preventDefault();next()}});
+
+/* ---------- grimoire ---------- */
+let GF='all';
+$('#gf').innerHTML='<button class="chip" data-f="all" aria-pressed="true">Alle</button>'+R.map(r=>'<button class="chip" data-f="'+r.id+'" aria-pressed="false">'+esc(r.n.replace(/^(Hafen|Burg|Tor|Sumpf|Gewölbe|Schmiede|Markt|Turm|Akademie|Halle|Zitadelle|Reich|Schatzkammer) (der|des) /,''))+'</button>').join('');
+$('#gf').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;GF=b.dataset.f;$$('#gf .chip').forEach(c=>c.setAttribute('aria-pressed',c===b));gl()});
+$('#gq').addEventListener('input',gl);
+function hl(t,q){if(!q)return esc(t);const i=t.toLowerCase().indexOf(q);if(i<0)return esc(t);return esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))}
+function gl(){const q=$('#gq').value.trim().toLowerCase();const L=G.filter(g=>(GF==='all'||g[2]===GF)&&(!q||g[0].toLowerCase().includes(q)||g[1].toLowerCase().includes(q))).sort((a,b)=>a[0].localeCompare(b[0],'de'));
+$('#gcount').textContent=L.length+' von '+G.length+' Begriffen';let h='',cur='';const groups={};L.forEach(g=>{const l=g[0][0].toUpperCase().replace(/[ÄÖÜ]/,m=>({Ä:'A',Ö:'O',Ü:'U'}[m]));(groups[l]=groups[l]||[]).push(g)});
+Object.keys(groups).forEach(l=>{h+='<div class="letter">'+l+'</div><div class="gl">'+groups[l].map(g=>'<div class="term" style="--c:'+RM[g[2]].c+'"><b>'+hl(g[0],q)+'<i>'+esc(RM[g[2]].n.split(' ').pop())+'</i></b><span>'+hl(g[1],q)+'</span></div>').join('')+'</div>'});
+$('#glist').innerHTML=h||'<p class="muted" style="margin-top:20px">Kein Begriff gefunden. Versuch ein kürzeres Wort oder wähle „Alle“.</p>'}
+
+/* ---------- flashcards ---------- */
+$('#lk').innerHTML='<option value="all">Alle Reiche ('+G.length+' Karten)</option>'+R.map(r=>'<option value="'+r.id+'">'+esc(r.n)+'</option>').join('');
+let C=null,flip=false;
+function deck(){const v=$('#lk').value;return G.filter(g=>v==='all'||g[2]===v)}
+function pickCard(){const d=deck(),mn=Math.min(...d.map(g=>S.box[g[0]]||0));let pool=d.filter(g=>(S.box[g[0]]||0)===mn);if(pool.length>1&&C)pool=pool.filter(g=>g!==C);C=pool[Math.floor(Math.random()*pool.length)];flip=false}
+function card(){if(!C||!deck().includes(C))pickCard();const rev=$('#lkrev').checked,front=rev?C[1]:C[0],back=rev?C[0]:C[1];
+$('#fc').innerHTML='<span class="h">'+esc(RM[C[2]].n)+' · Fach '+((S.box[C[0]]||0)+1)+'</span>'+(flip?'<span class="'+(rev?'t':'d')+'" style="opacity:.55;font-size:16px">'+esc(front)+'</span><span class="'+(rev?'t':'d')+'">'+esc(back)+'</span>':'<span class="'+(rev?'d':'t')+'">'+esc(front)+'</span><span class="h">Tippen zum Umdrehen</span>');
+const d=deck(),cnt=[0,0,0,0,0,0];d.forEach(g=>cnt[Math.min(5,S.box[g[0]]||0)]++);$('#boxes').innerHTML=cnt.map((n,i)=>'<span>Fach '+(i+1)+': '+n+'</span>').join('')}
+$('#fc').onclick=()=>{flip=!flip;card()};$('#lk').onchange=()=>{C=null;card()};$('#lkrev').onchange=()=>{flip=false;card()};
+$('#lkyes').onclick=()=>{S.box[C[0]]=Math.min(5,(S.box[C[0]]||0)+1);S.xp+=2;mark();save();pickCard();card()};
+$('#lkno').onclick=()=>{S.box[C[0]]=0;save();pickCard();card()};
+
+/* ---------- forge ---------- */
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pk=a=>a[Math.floor(Math.random()*a.length)],r2=x=>Math.round(x*100)/100;
+const nf=(x,d=2)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=x=>nf(x)+' €';
+const F=[
+{id:'bezug',n:'Bezugskalkulation',g(){const lep=ri(8,90)*10,rb=pk([5,10,15,20,25]),sk=pk([2,3]),bk=ri(4,30),ra=r2(lep*rb/100),zep=r2(lep-ra),so=r2(zep*sk/100),bep=r2(zep-so),bp=r2(bep+bk);
+return{t:'Ein Lieferer bietet einen Rucksack zum Listeneinkaufspreis von '+eur(lep)+' an. Er gewährt '+rb+' % Rabatt und '+sk+' % Skonto. Für Fracht und Verpackung fallen '+eur(bk)+' an. Berechne den Bezugspreis.',a:bp,u:'€',s:[['Listeneinkaufspreis',lep],['− Liefererrabatt '+rb+' %',ra],['= Zieleinkaufspreis',zep,1],['− Liefererskonto '+sk+' %',so],['= Bareinkaufspreis',bep,1],['+ Bezugskosten',bk],['= Bezugspreis',bp,2]],f:'Rabatt vom Listenpreis, Skonto vom Zieleinkaufspreis, Bezugskosten zum Schluss addieren.'}}},
+{id:'vk',n:'Verkaufskalkulation',g(){const bp=ri(4,60)*5,hk=pk([20,25,30,35,40]),g=pk([5,8,10,12,15]),u=pk([19,19,7]),hv=r2(bp*hk/100),sk=r2(bp+hv),gv=r2(sk*g/100),nv=r2(sk+gv),uv=r2(nv*u/100),bv=r2(nv+uv);
+return{t:'Der Bezugspreis eines Artikels beträgt '+eur(bp)+'. Das Geschäft kalkuliert mit '+hk+' % Handlungskosten und '+g+' % Gewinn. Es gilt '+u+' % Umsatzsteuer. Berechne den Bruttoverkaufspreis.',a:bv,u:'€',s:[['Bezugspreis',bp],['+ Handlungskosten '+hk+' %',hv],['= Selbstkosten',sk,1],['+ Gewinn '+g+' %',gv],['= Nettoverkaufspreis',nv,1],['+ Umsatzsteuer '+u+' %',uv],['= Bruttoverkaufspreis',bv,2]],f:'Handlungskosten vom Bezugspreis, Gewinn von den Selbstkosten, Umsatzsteuer vom Nettoverkaufspreis.'}}},
+{id:'rueck',n:'Rückwärtskalkulation',g(){const bv=ri(2,40)*5-0.01,hk=pk([25,30,35,40]),g=pk([5,10,12,15]),nv=r2(bv/1.19),uv=r2(bv-nv),sk=r2(nv/(1+g/100)),gv=r2(nv-sk),bp=r2(sk/(1+hk/100)),hv=r2(sk-bp);
+return{t:'Die Konkurrenz verkauft eine Thermoskanne für '+eur(bv)+' brutto. Du willst denselben Preis nehmen und kalkulierst mit '+hk+' % Handlungskosten, '+g+' % Gewinn und 19 % Umsatzsteuer. Wie hoch darf der Bezugspreis höchstens sein?',a:bp,u:'€',s:[['Bruttoverkaufspreis (119 %)',bv],['− Umsatzsteuer',uv],['= Nettoverkaufspreis (100 %)',nv,1],['− Gewinn ('+g+' % auf Selbstkosten)',gv],['= Selbstkosten',sk,1],['− Handlungskosten ('+hk+' % auf Bezugspreis)',hv],['= höchstmöglicher Bezugspreis',bp,2]],f:'Rückwärts wird geteilt: Brutto : 1,19, Netto : '+nf(1+g/100)+', Selbstkosten : '+nf(1+hk/100)+'.'}}},
+{id:'spanne',n:'Zuschlag und Spanne',g(){const bp=ri(4,60)*5,fk=pk([1.25,1.4,1.5,1.6,1.75,1.8,2]),nv=r2(bp*fk),rg=r2(nv-bp),zs=r2(rg/bp*100),hs=r2(rg/nv*100),z=Math.random()<.5;
+return{t:'Ein Artikel hat einen Bezugspreis von '+eur(bp)+' und einen Nettoverkaufspreis von '+eur(nv)+'. Berechne '+(z?'den Kalkulationszuschlag':'die Handelsspanne')+' in Prozent.',a:z?zs:hs,u:'%',tol:.06,s:[['Nettoverkaufspreis',nv],['− Bezugspreis',bp],['= Rohgewinn je Stück',rg,1],['Kalkulationszuschlag = Rohgewinn : Bezugspreis × 100',zs,z?2:0,'%'],['Handelsspanne = Rohgewinn : Nettoverkaufspreis × 100',hs,z?0:2,'%'],['Kalkulationsfaktor = Netto-VK : Bezugspreis',fk,0,'']],f:'Zuschlag bezieht sich auf den Bezugspreis, Spanne auf den Verkaufspreis.'}}},
+{id:'lager',n:'Lagerkennzahlen',g(){const o=ri(20,90)*1000,uh=pk([4,5,6,8,9,10,12]),dd=ri(2,9)*1000,ab=o-dd,eb=o+dd,we=o*uh,ld=360/uh,zi=Math.random()<.4,jz=pk([6,8,9,12]),lz=r2(jz*ld/360);
+return{t:'Ein Lebensmittelmarkt hat für die Warengruppe Konserven einen Jahresanfangsbestand von '+eur(ab)+' und einen Jahresendbestand von '+eur(eb)+'. Der Wareneinsatz beträgt '+eur(we)+'. '+(zi?'Der Marktzins liegt bei '+jz+' %. Berechne den Lagerzinssatz.':'Berechne die durchschnittliche Lagerdauer in Tagen.'),a:zi?lz:ld,u:zi?'%':'Tage',tol:zi?.06:.5,
+s:[['Ø Lagerbestand = (AB + EB) : 2',o],['Umschlagshäufigkeit = Wareneinsatz : Ø Bestand',uh,0,''],['Ø Lagerdauer = 360 : Umschlagshäufigkeit',ld,zi?0:2,'Tage']].concat(zi?[['Lagerzinssatz = '+jz+' % × '+ld+' : 360',lz,2,'%']]:[]),f:'Faustregel: Je höher die Umschlagshäufigkeit, desto kürzer die Lagerdauer und desto weniger Kapital ist gebunden.'}}},
+{id:'melde',n:'Meldebestand',g(){const t=ri(5,60),lz=ri(2,14),mb=t*ri(2,5),m=t*lz+mb;
+return{t:'Von einem Duschgel werden täglich durchschnittlich '+t+' Stück verkauft. Die Lieferzeit beträgt '+lz+' Tage, der Mindestbestand '+mb+' Stück. Bei welchem Bestand muss bestellt werden?',a:m,u:'Stück',tol:.5,s:[['Verbrauch in der Lieferzeit = '+t+' × '+lz,t*lz,0,'Stück'],['+ Mindestbestand',mb,0,'Stück'],['= Meldebestand',m,2,'Stück']],f:'Meldebestand = Tagesabsatz × Lieferzeit + Mindestbestand.'}}},
+{id:'skonto',n:'Skonto als Jahreszins',g(){const s=pk([1,2,3]),f=pk([7,8,10,14]),z=pk([30,45,60]),j=r2(s*360/(z-f)),kk=pk([9,11,13]);
+return{t:'Zahlungsbedingung: „Zahlbar innerhalb von '+f+' Tagen mit '+s+' % Skonto oder innerhalb von '+z+' Tagen netto.“ Berechne den Jahreszinssatz des Lieferantenkredits mit der Näherungsformel. Lohnt sich ein Kontokorrentkredit zu '+kk+' %, um Skonto zu nutzen?',a:j,u:'%',tol:.06,s:[['Kreditzeitraum = Zahlungsziel − Skontofrist',z-f,0,'Tage'],['Jahreszins = Skonto × 360 : Kreditzeitraum',j,2,'%'],[j>kk?'Vergleich: '+nf(j)+' % > '+kk+' %, Skonto nutzen lohnt sich':'Vergleich: '+nf(j)+' % < '+kk+' %, Kredit lohnt sich nicht','',0,'']],f:'Wer Skonto verfallen lässt, nimmt einen sehr teuren Kredit beim Lieferer auf.'}}},
+{id:'verzug',n:'Verzugszinsen',g(){const b=ri(5,50)*100,bz=pk([1.27,2.27,3.37]),t=ri(15,90),v=Math.random()<.5,p=r2(bz+(v?5:9)),z=r2(b*p*t/36000);
+return{t:(v?'Eine Privatkundin':'Ein Geschäftskunde')+' zahlt eine Rechnung über '+eur(b)+' '+t+' Tage zu spät. Angenommener Basiszinssatz: '+nf(bz)+' %. Berechne die Verzugszinsen (kaufmännisch mit 360 Tagen).',a:z,u:'€',s:[['Zinssatz = Basiszins + '+(v?'5 (Verbraucher)':'9 (Unternehmen)')+' Prozentpunkte',p,0,'%'],['Zinstage',t,0,'Tage'],['Zinsen = '+nf(b)+' × '+nf(p)+' × '+t+' : (100 × 360)',z,2]].concat(v?[]:[['zusätzlich zulässig: Verzugspauschale',40,0]]),f:'Zinsformel: Kapital × Zinssatz × Tage : (100 × 360).'}}},
+{id:'roh',n:'Wareneinsatz und Rohgewinn',g(){const ab=ri(20,60)*1000,ek=ri(150,400)*1000,eb=ri(20,60)*1000,we=ab+ek-eb,um=Math.round(we*pk([1.4,1.5,1.6,1.7])/1000)*1000,rg=um-we;
+return{t:'Eine Boutique hatte zu Jahresbeginn Ware im Wert von '+eur(ab)+'. Im Jahr wurde Ware für '+eur(ek)+' eingekauft, der Endbestand beträgt '+eur(eb)+'. Der Umsatz (netto) liegt bei '+eur(um)+'. Berechne den Rohgewinn.',a:rg,u:'€',tol:.5,s:[['Anfangsbestand',ab],['+ Wareneinkäufe',ek],['− Endbestand',eb],['= Wareneinsatz',we,1],['Umsatzerlöse',um],['− Wareneinsatz',we],['= Rohgewinn',rg,2]],f:'Aus dem Rohgewinn müssen noch Personal, Miete und andere Handlungskosten bezahlt werden.'}}},
+{id:'ust',n:'Umsatzsteuer herausrechnen',g(){const u=pk([19,7]),br=r2(ri(3,300)+pk([.99,.5,0,.95])),nt=r2(br/(1+u/100)),uv=r2(br-nt);
+return{t:'Ein Kunde zahlt '+eur(br)+' für einen Artikel mit '+u+' % Umsatzsteuer. Wie viel Umsatzsteuer ist im Preis enthalten?',a:uv,u:'€',s:[['Bruttopreis ('+(100+u)+' %)',br],['Nettopreis = Brutto : '+nf(1+u/100),nt,1],['enthaltene Umsatzsteuer = Brutto − Netto',uv,2]],f:'Nie '+u+' % vom Bruttopreis abziehen: Die Steuer bezieht sich auf den Nettopreis.'}}},
+{id:'kenn',n:'Durchschnittsbon und Fläche',g(){const kd=ri(30,150)*10,bon=r2(ri(800,6000)/100),um=r2(kd*bon),fl=ri(8,60)*10,b=Math.random()<.5,fp=r2(um/fl);
+return{t:'Eine Filiale mit '+fl+' m² Verkaufsfläche hatte am Samstag '+kd+' Kassenvorgänge und einen Umsatz von '+eur(um)+'. Berechne '+(b?'den Durchschnittsbon.':'den Umsatz je m² Verkaufsfläche für diesen Tag.'),a:b?bon:fp,u:'€',s:[['Durchschnittsbon = Umsatz : Kassenvorgänge',bon,b?2:0],['Umsatz je m² = Umsatz : Verkaufsfläche',fp,b?0:2]],f:'Den Durchschnittsbon steigerst du mit Zusatzangeboten und guter Beratung.'}}}];
+let FT=null,FX=null,Fdone=false;
+$('#ft').innerHTML=F.map(f=>'<button class="chip" data-f="'+f.id+'" aria-pressed="false">'+f.n+'</button>').join('');
+$('#ft').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)ftask(b.dataset.f)});
+function ftask(id){FT=id;$$('#ft .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===id));const f=F.find(x=>x.id===id);FX=f.g();Fdone=false;
+$('#fname').textContent=f.n;$('#ftask').textContent=FX.t;$('#funit').textContent=FX.u;$('#fin').value='';$('#fver').textContent='';$('#fver').className='verdict';$('#fsol').innerHTML='Erscheint, sobald du geprüft oder die Lösung aufgedeckt hast.';$('#fsol').className='muted'}
+function fsol(){const fmt=(v,u)=>v===''?'':u===undefined?eur(v):u==='%'?nf(v)+' %':u==='Tage'||u==='Stück'?nf(v,Number.isInteger(v)?0:2)+' '+u:nf(v,Number.isInteger(v)?0:2);
+$('#fsol').className='';$('#fsol').innerHTML='<table class="steps"><tbody>'+FX.s.map(s=>'<tr class="'+(s[2]===2?'sum':'')+'"><td>'+(s[2]===1||s[2]===2?'<b>'+esc(s[0])+'</b>':esc(s[0]))+'</td><td>'+fmt(s[1],s[3])+'</td></tr>').join('')+'</tbody></table><p class="formula">'+esc(FX.f)+'</p>'}
+function pnum(v){v=v.replace(/\s|€|%/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)}
+$('#fform').addEventListener('submit',e=>{e.preventDefault();const v=pnum($('#fin').value);if(isNaN(v)){$('#fver').textContent='Bitte eine Zahl eingeben.';return}
+const ok=Math.abs(v-FX.a)<=(FX.tol||.05);$('#fver').className='verdict '+(ok?'ok':'no');
+if(ok){$('#fver').textContent='Richtig geschmiedet!'+(Fdone?'':' +20 EP');if(!Fdone){S.xp+=20;S.forge++;S.ans++;S.ok++;mark();save()}Fdone=true}else{$('#fver').textContent='Noch nicht. Prüfe deinen Rechenweg oder deck die Lösung auf.';if(!Fdone){S.ans++;mark();save()}Fdone=true}fsol()});
+$('#fshow').onclick=()=>{Fdone=true;fsol();$('#fver').className='verdict';$('#fver').textContent='Ergebnis: '+(FX.u==='€'?eur(FX.a):nf(FX.a,Number.isInteger(FX.a)?0:2)+' '+FX.u)};
+$('#fnew').onclick=()=>ftask(FT);
+
+/* ---------- exam & mistakes ---------- */
+function exInfo(){$('#exlast').textContent=S.exam?'Letzte Probeprüfung: '+S.exam.p+' Punkte, Note '+grade(S.exam.p):''}
+$('#exstart').onclick=()=>{const all=R.flatMap(r=>r.q.map((q,i)=>({rid:r.id,i})));startQ(sh(all).slice(0,25),{mode:'exam',title:'Probeprüfung',foe:'Der Prüfungsdrache',col:'#ff7a45'})};
+function fb(){const L=S.wrong.map(w=>{const[a,b]=w.split(':');return RM[a]&&RM[a].q[+b]?{rid:a,i:+b}:null}).filter(Boolean);
+$('#fbgo').disabled=!L.length;$('#fbgo').textContent=L.length?'Fehler bekämpfen ('+Math.min(15,L.length)+' Fragen)':'Keine Fehler offen';
+$('#fblist').innerHTML=L.length?L.map(l=>{const q=RM[l.rid].q[l.i];return '<div><span class="small muted">'+esc(RM[l.rid].n)+'</span><br><b>'+esc(q[0])+'</b><p class="c small" style="margin-top:4px">Richtig: '+esc(q[1])+'</p><p class="muted small">'+esc(q[5])+'</p></div>'}).join(''):'<div><b>Dein Fehlerbuch ist leer.</b><p class="muted small">Starte eine Quest auf der Karte. Alles, was du falsch beantwortest, landet hier.</p></div>'}
+$('#fbgo').onclick=()=>{const L=S.wrong.map(w=>{const[a,b]=w.split(':');return{rid:a,i:+b}}).filter(l=>RM[l.rid]&&RM[l.rid].q[l.i]);if(L.length)startQ(sh(L).slice(0,15),{mode:'mix',title:'Fehlerjagd',foe:'Der Schatten deiner Fehler',col:'#ff5c7a'})};
+const clr=$('#fbclear');let armed=false;clr.onclick=()=>{if(!armed){armed=true;clr.textContent='Wirklich leeren? Nochmal tippen';setTimeout(()=>{armed=false;clr.textContent='Fehlerbuch leeren'},3500);return}S.wrong=[];save();fb();armed=false;clr.textContent='Fehlerbuch leeren'};
+
+/* ---------- sound, vibration, options ---------- */
+let AC=null;
+function tone(seq,type){if(!S.opt.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime+.02;const pk=type==='square'?.08:.2;
+seq.forEach(([f,d])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03);t+=d*.85})}catch(e){}}
+function buzz(p){if(!S.opt.vib)return;try{if(APP&&window.Android.vibrate)window.Android.vibrate(JSON.stringify(p));else if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+const SFX={ok(){tone([[660,.1],[990,.2]]);buzz([30])},no(){tone([[220,.16],[160,.28]],'square');buzz([90,60,90])},win(){tone([[523,.14],[659,.14],[784,.14],[1047,.5]]);buzz([60,50,60,50,200])},lose(){tone([[392,.22],[330,.22],[262,.45]]);buzz([220])}};
+function code(){return 'GILDE1:'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))}
+function restoreText(t){const m=String(t||'').replace(/\s/g,'').match(/GILDE1:([A-Za-z0-9+/=]+)/);if(!m)return 'Das ist kein gültiger Sicherungscode. Er beginnt mit GILDE1:';let d;
+try{d=JSON.parse(decodeURIComponent(escape(atob(m[1]))))}catch(e){return 'Der Code ist beschädigt oder unvollständig.'}
+if(!d||typeof d.xp!=='number')return 'Der Code enthält keinen Spielstand.';S=Object.assign(fresh(),d);S.opt=Object.assign(defOpt(),d.opt||{});save();remSync();opts();return 'Wiederhergestellt: '+S.xp+' EP, '+beaten()+' von '+R.length+' Reichen bezwungen.'}
+function remSync(){if(APP&&window.Android.setReminder){const a=String(S.opt.t||'18:30').split(':').map(Number);try{window.Android.setReminder(!!S.opt.rem,isNaN(a[0])?18:a[0],isNaN(a[1])?30:a[1])}catch(e){}}}
+function opts(){$('#osnd').checked=S.opt.snd;$('#ovib').checked=S.opt.vib;$('#orem').checked=S.opt.rem;$('#otime').value=S.opt.t;$('#ocode').value=code();
+$$('.app').forEach(b=>b.hidden=!APP);$('#remapp').hidden=!APP;$('#remweb').hidden=APP;$('#remnote').textContent=APP&&S.opt.rem?'Aktiv: täglich um '+S.opt.t+' Uhr.':''}
+function arm(btn,label,fn){let on=false;btn.onclick=()=>{if(!on){on=true;btn.textContent='Sicher? Nochmal tippen';setTimeout(()=>{on=false;btn.textContent=label},3500);return}on=false;btn.textContent=label;fn()}}
+async function copyText(t){try{if(APP&&window.Android.copy){window.Android.copy(t);return true}await navigator.clipboard.writeText(t);return true}catch(e){const a=$('#ocode');a.focus();a.select();try{return document.execCommand('copy')}catch(e2){return false}}}
+$('#osnd').onchange=e=>{S.opt.snd=e.target.checked;save();if(S.opt.snd)SFX.ok()};
+$('#ovib').onchange=e=>{S.opt.vib=e.target.checked;save();buzz([40])};
+$('#orem').onchange=e=>{S.opt.rem=e.target.checked;save();remSync();opts()};
+$('#otime').onchange=e=>{S.opt.t=e.target.value||'18:30';save();remSync();opts()};
+$('#otest').onclick=()=>SFX.win();
+$('#ocopy').onclick=async()=>{bmsg(await copyText(code())?'Code kopiert. Bewahre ihn gut auf, zum Beispiel in deinen Notizen.':'Kopieren ging nicht. Markiere den Code und kopiere ihn von Hand.')};
+$('#ofsave').onclick=()=>{try{window.Android.exportFile(code(),'gilde-sicherung-'+dkey(new Date())+'.txt')}catch(e){}};
+$('#ofload').onclick=()=>{try{window.Android.importFile()}catch(e){}};
+function bmsg(t){const n=$('#bnote');n.textContent=t;n.style.color=/^(Wiederhergestellt|Code kopiert|Sicherung als|Fortschritt zur)/.test(t)?'var(--mg)':'var(--bad)'}
+arm($('#orest'),'Wiederherstellen',()=>bmsg(restoreText($('#oin').value)));
+arm($('#oreset'),'Fortschritt zurücksetzen',()=>{const o=S.opt;S=fresh();S.opt=o;save();opts();C=null;bmsg('Fortschritt zurückgesetzt. Willkommen zurück, Lehrling.')});
+window.appRestore=t=>bmsg(restoreText(t));
+window.appMsg=t=>bmsg(String(t));
+window.appOracle=()=>{$('#oracle').click()};
+window.appBack=()=>{const v=$$('.view').find(e=>!e.hidden);if(v&&v.id!=='v-karte'){if(timer){clearInterval(timer);timer=null}Q=null;if(location.hash&&location.hash!=='#karte')location.hash='karte';else show('karte');scrollTo(0,0);return true}return false};
+/* ---------- boot ---------- */
+function start(d){if(d&&d.xp!=null)S=Object.assign(S,d);else try{const t=localStorage.getItem(KEY);if(t)S=Object.assign(S,JSON.parse(t))}catch(e){}S.opt=Object.assign(defOpt(),S.opt||{});$('#appdl').hidden=APP;hero();route();if(S.opt.rem)remSync();if(APP)save()}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

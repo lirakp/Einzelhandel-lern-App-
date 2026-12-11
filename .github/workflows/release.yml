@@ -1,0 +1,23 @@
+name: Release
+
+# Ein Tag wie v1.2 erzeugt ein GitHub-Release mit der APK aus apk/Gilde-der-Haendler.apk.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release mit APK erstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=".github/release-notes/${GITHUB_REF_NAME}.md"
+          [ -f "$notes" ] || notes=".github/release-notes/default.md"
+          gh release create "$GITHUB_REF_NAME" apk/Gilde-der-Haendler.apk \
+            --title "Gilde der Händler ${GITHUB_REF_NAME}" --notes-file "$notes"
